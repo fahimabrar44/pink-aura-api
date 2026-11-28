@@ -1,0 +1,1551 @@
+openapi: 3.1.0
+info:
+  title: Cross Cart API
+  version: 0.1.0
+  description: |
+    Cross Cart storefront API. Money is always integer paisa (BDT 1.00 = 100).
+    Timestamps are ISO 8601 UTC strings. Errors use the Cross Cart error envelope.
+servers:
+  - url: /api/v1
+    description: Same-origin API namespace
+  - url: http://localhost:8080/api/v1
+    description: Local development
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: HS256 access token returned by register, login and refresh.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: cc_refresh
+      description: HttpOnly rotating refresh token scoped to /api/v1/auth.
+
+  headers:
+    SetCookie:
+      description: |
+        Auth responses set the HttpOnly `cc_refresh` cookie and the non-HttpOnly
+        `cc_session=1` SPA hint cookie. Logout and invalid-refresh responses clear both.
+      schema:
+        type: string
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Products are clamped to 1..50; account orders accept 1..100.
+      schema:
+        type: integer
+        minimum: 1
+        default: 20
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+    Uuid:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Localized:
+      type: object
+      required: [bn, en]
+      properties:
+        bn:
+          type: string
+        en:
+          type: string
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [VALIDATION_ERROR]
+        message:
+          type: string
+      additionalProperties: true
+
+    ErrorEnvelope:
+      type: object
+      required: [error, request_id]
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'
+        request_id:
+          type: string
+
+    User:
+      type: object
+      required:
+        - id
+        - full_name
+        - email
+        - phone
+        - role
+        - status
+        - email_verified_at
+        - phone_verified_at
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        phone:
+          type: [string, 'null']
+          examples: ['+8801712345678']
+        role:
+          type: string
+          enum: [customer, support, catalog_manager, admin, super_admin]
+        status:
+          type: string
+          enum: [active, disabled]
+        email_verified_at:
+          type: [string, 'null']
+          format: date-time
+        phone_verified_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      required: [access_token, expires_in, user]
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+          examples: [900]
+        user:
+          $ref: '#/components/schemas/User'
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    Session:
+      type: object
+      required:
+        - id
+        - user_agent
+        - ip
+        - last_used_at
+        - created_at
+        - expires_at
+        - current
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_agent:
+          type: [string, 'null']
+        ip:
+          type: [string, 'null']
+        last_used_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+
+    SessionsResponse:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+
+    ProfileUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: [string, 'null']
+          format: email
+          description: Send null to clear when a phone number remains on the account.
+        phone:
+          type: [string, 'null']
+          description: Send null to clear when an email address remains on the account.
+
+    Address:
+      type: object
+      required:
+        - id
+        - label
+        - recipient
+        - phone
+        - division
+        - district
+        - thana
+        - address_line
+        - postcode
+        - is_default
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        recipient:
+          type: string
+        phone:
+          type: string
+          examples: ['+8801712345678']
+        division:
+          type: string
+        district:
+          type: string
+        thana:
+          type: string
+        address_line:
+          type: string
+        postcode:
+          type: [string, 'null']
+        is_default:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AddressInput:
+      type: object
+      required: [recipient, phone, division, district, thana, address_line]
+      properties:
+        label:
+          type: string
+          default: Home
+          maxLength: 60
+        recipient:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          description: BD mobile number in 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX form.
+        division:
+          type: string
+        district:
+          type: string
+        thana:
+          type: string
+        address_line:
+          type: string
+          minLength: 3
+          maxLength: 500
+        postcode:
+          type: [string, 'null']
+          maxLength: 20
+        is_default:
+          type: boolean
+          default: false
+
+    AddressUpdate:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 60
+        recipient:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+        division:
+          type: string
+        district:
+          type: string
+        thana:
+          type: string
+        address_line:
+          type: string
+          minLength: 3
+          maxLength: 500
+        postcode:
+          type: [string, 'null']
+          maxLength: 20
+        is_default:
+          type: boolean
+
+    AddressesResponse:
+      type: object
+      required: [addresses]
+      properties:
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+
+    AddressResponse:
+      type: object
+      required: [address]
+      properties:
+        address:
+          $ref: '#/components/schemas/Address'
+
+    OrderSummary:
+      type: object
+      required:
+        - id
+        - order_number
+        - status
+        - payment_status
+        - payment_provider
+        - total
+        - currency
+        - items_count
+        - placed_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        status:
+          type: string
+          enum:
+            - pending
+            - confirmed
+            - processing
+            - shipped
+            - delivered
+            - cancelled
+            - return_requested
+            - returned
+            - refunded
+        payment_status:
+          type: string
+          enum: [unpaid, paid, failed, refunded, partially_refunded]
+        payment_provider:
+          type: [string, 'null']
+          enum: [cod, bkash, nagad, sslcommerz, null]
+        total:
+          type: integer
+          format: int64
+          description: Paisa
+        currency:
+          type: string
+          examples: [BDT]
+        items_count:
+          type: integer
+          format: int64
+          description: Sum of item quantities.
+        placed_at:
+          type: string
+          format: date-time
+
+    OrdersResponse:
+      type: object
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+
+    OrderItem:
+      type: object
+      required: [id, product_name, variant_name, quantity, unit_price, line_total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        variant_name:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          type: integer
+          format: int64
+        line_total:
+          type: integer
+          format: int64
+        sku:
+          type: string
+        variant_id:
+          type: [string, 'null']
+          format: uuid
+        batch_allocations:
+          type: array
+          items: {}
+        created_at:
+          type: string
+          format: date-time
+
+    OrderStatusEvent:
+      type: object
+      required: [from_status, to_status, note, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        from_status:
+          type: [string, 'null']
+        to_status:
+          type: string
+        note:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/OrderSummary'
+        - type: object
+          required:
+            - subtotal
+            - discount
+            - shipping_fee
+            - customer_note
+            - shipping_address
+            - items
+            - status_history
+          properties:
+            subtotal:
+              type: integer
+              format: int64
+            discount:
+              type: integer
+              format: int64
+            shipping_fee:
+              type: integer
+              format: int64
+            customer_note:
+              type: [string, 'null']
+            shipping_address:
+              type: object
+              additionalProperties: true
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderItem'
+            status_history:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderStatusEvent'
+            cancelled_at:
+              type: [string, 'null']
+              format: date-time
+            delivered_at:
+              type: [string, 'null']
+              format: date-time
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+
+    OrderResponse:
+      type: object
+      required: [order]
+      properties:
+        order:
+          $ref: '#/components/schemas/OrderDetail'
+
+    CategoryRef:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          $ref: '#/components/schemas/Localized'
+
+    Category:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - image_url
+        - sort_order
+        - product_count
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          $ref: '#/components/schemas/Localized'
+        description:
+          $ref: '#/components/schemas/Localized'
+        image_url:
+          type: [string, 'null']
+          format: uri
+        sort_order:
+          type: integer
+        product_count:
+          type: integer
+          format: int64
+
+    ProductSummary:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - short_description
+        - category
+        - price
+        - compare_at_price
+        - rating
+        - review_count
+        - is_featured
+        - badge
+        - tone
+        - kind
+        - pack_label
+        - stock_available
+        - in_stock
+        - image_url
+        - currency
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          $ref: '#/components/schemas/Localized'
+        short_description:
+          $ref: '#/components/schemas/Localized'
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+        price:
+          type: integer
+          format: int64
+        compare_at_price:
+          type: [integer, 'null']
+          format: int64
+        rating:
+          type: number
+          minimum: 0
+          maximum: 5
+        review_count:
+          type: integer
+        is_featured:
+          type: boolean
+        badge:
+          type: [string, 'null']
+        tone:
+          type: [string, 'null']
+        kind:
+          type: [string, 'null']
+        pack_label:
+          type: [string, 'null']
+        stock_available:
+          type: integer
+          format: int64
+        in_stock:
+          type: boolean
+        image_url:
+          type: [string, 'null']
+          format: uri
+        currency:
+          type: string
+          examples: [BDT]
+
+    ProductVariant:
+      type: object
+      required:
+        - id
+        - name
+        - sku
+        - price
+        - compare_at_price
+        - weight_g
+        - attributes
+        - is_active
+        - stock_available
+        - in_stock
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sku:
+          type: string
+        price:
+          type: integer
+          format: int64
+        compare_at_price:
+          type: [integer, 'null']
+          format: int64
+        weight_g:
+          type: [integer, 'null']
+        attributes:
+          type: object
+          additionalProperties: true
+        is_active:
+          type: boolean
+        stock_available:
+          type: integer
+          format: int64
+        in_stock:
+          type: boolean
+
+    ProductImage:
+      type: object
+      required: [id, url, alt_text, sort_order, is_primary]
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        alt_text:
+          type: string
+        sort_order:
+          type: integer
+        is_primary:
+          type: boolean
+
+    Highlights:
+      type: object
+      properties:
+        bn:
+          type: array
+          items:
+            type: string
+        en:
+          type: array
+          items:
+            type: string
+
+    Product:
+      allOf:
+        - $ref: '#/components/schemas/ProductSummary'
+        - type: object
+          required: [description, size, highlights, variants, images]
+          properties:
+            description:
+              $ref: '#/components/schemas/Localized'
+            size:
+              $ref: '#/components/schemas/Localized'
+            highlights:
+              $ref: '#/components/schemas/Highlights'
+            variants:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductVariant'
+            images:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductImage'
+
+    ProductListResponse:
+      type: object
+      required: [products, page, limit, total]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    ProductResponse:
+      type: object
+      required: [product]
+      properties:
+        product:
+          $ref: '#/components/schemas/Product'
+
+    CategoryListResponse:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+
+    CategoryDetailResponse:
+      type: object
+      required: [category, products]
+      properties:
+        category:
+          $ref: '#/components/schemas/Category'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+
+    NewsletterRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+        locale:
+          type: string
+          enum: [bn, en]
+          default: bn
+
+    ContactRequest:
+      type: object
+      required: [name, email, subject, message]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          description: Optional BD mobile number.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        message:
+          type: string
+          minLength: 10
+          maxLength: 5000
+
+  responses:
+    BadRequest:
+      description: Invalid request body or fields.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Missing, invalid or expired access token, or invalid credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: The account is disabled.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: The requested resource does not exist or is not owned by the caller.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: A uniqueness or state conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    PayloadTooLarge:
+      description: The JSON body exceeds 64 KiB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    MethodNotAllowed:
+      description: The HTTP method is not supported for this endpoint.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ServiceUnavailable:
+      description: Database is unavailable, or JWT_SECRET is not configured.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      summary: Liveness check
+      security: []
+      responses:
+        '200':
+          description: Process is alive.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+                  version:
+                    type: string
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /ready:
+    get:
+      tags: [system]
+      summary: Readiness check
+      security: []
+      responses:
+        '200':
+          description: The API and database are ready.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  database:
+                    type: string
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /meta:
+    get:
+      tags: [system]
+      summary: Runtime metadata
+      security: []
+      responses:
+        '200':
+          description: Store and dependency metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create a customer account
+      description: |
+        Requires an email or phone (or both). Passwords are hashed with Argon2id.
+        Sets the HttpOnly cc_refresh cookie and the non-HttpOnly cc_session hint.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, password]
+              properties:
+                full_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                email:
+                  type: [string, 'null']
+                  format: email
+                phone:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+            examples:
+              email_user:
+                value:
+                  full_name: Rahim Ahmed
+                  email: rahim@example.com
+                  password: correct-horse-battery
+              phone_user:
+                value:
+                  full_name: Rahim Ahmed
+                  phone: '01712345678'
+                  password: correct-horse-battery
+      responses:
+        '201':
+          description: Account created.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: EMAIL_TAKEN, PHONE_TAKEN or CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Sign in with email or phone
+      description: Returns a generic INVALID_CREDENTIALS error for unknown users and wrong passwords.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier:
+                  type: string
+                  description: Email address or BD mobile number.
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: INVALID_CREDENTIALS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rotate the refresh session
+      description: |
+        Reads the cc_refresh cookie, rotates it, and returns a new access token.
+        Reuse of a revoked token revokes all sessions for that user.
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          description: Refreshed.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: INVALID_REFRESH_TOKEN. Both cookies are cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the current refresh session
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Logged out. The cc_refresh and cc_session cookies are cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/change-password:
+    post:
+      tags: [auth]
+      summary: Change the current password
+      description: Revokes all other sessions on success.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password:
+                  type: string
+                new_password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '200':
+          description: Password updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/sessions:
+    get:
+      tags: [auth]
+      summary: List active sessions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active sessions, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/sessions/{id}:
+    delete:
+      tags: [auth]
+      summary: Revoke one of the current user's sessions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      responses:
+        '204':
+          description: Session revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: SESSION_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /account/profile:
+    patch:
+      tags: [account]
+      summary: Update the current profile
+      description: At least one of full_name, email or phone is required. The account must retain an email or phone.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+      responses:
+        '200':
+          description: Updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: EMAIL_TAKEN or PHONE_TAKEN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /account/addresses:
+    get:
+      tags: [account]
+      summary: List addresses
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The current user's addresses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressesResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    post:
+      tags: [account]
+      summary: Create an address
+      description: Setting is_default true clears the previous default inside a transaction.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '201':
+          description: Address created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /account/addresses/{id}:
+    patch:
+      tags: [account]
+      summary: Update one address
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressUpdate'
+      responses:
+        '200':
+          description: Address updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: ADDRESS_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    delete:
+      tags: [account]
+      summary: Delete one address
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      responses:
+        '204':
+          description: Address deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: ADDRESS_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /account/orders:
+    get:
+      tags: [account]
+      summary: List the current user's orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Orders, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdersResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /account/orders/{id}:
+    get:
+      tags: [account]
+      summary: Get one of the current user's orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      responses:
+        '200':
+          description: Order detail with items and status history.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: ORDER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /categories:
+    get:
+      tags: [catalog]
+      summary: List active categories
+      security: []
+      responses:
+        '200':
+          description: Active categories with localized copy and product counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /categories/{slug}:
+    get:
+      tags: [catalog]
+      summary: Category with direct products
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+      responses:
+        '200':
+          description: Category detail and its direct products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryDetailResponse'
+        '404':
+          description: CATEGORY_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /products:
+    get:
+      tags: [catalog]
+      summary: List active products
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive name/description search.
+          schema:
+            type: string
+            maxLength: 200
+        - name: category
+          in: query
+          required: false
+          description: Category slug filter.
+          schema:
+            type: string
+        - name: featured
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Page'
+        - name: limit
+          in: query
+          required: false
+          description: Clamped to 1..50.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Paginated active products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /products/{slug}:
+    get:
+      tags: [catalog]
+      summary: Product detail
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+      responses:
+        '200':
+          description: Full product with variants, images and highlights.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          description: PRODUCT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /newsletter:
+    post:
+      tags: [content]
+      summary: Subscribe to the newsletter
+      description: Duplicate subscriptions are idempotent and return 200.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsletterRequest'
+      responses:
+        '201':
+          description: New subscription.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscribed, message]
+                properties:
+                  subscribed:
+                    type: boolean
+                  message:
+                    type: string
+        '200':
+          description: Already subscribed (idempotent).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscribed, message]
+                properties:
+                  subscribed:
+                    type: boolean
+                  message:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /contact:
+    post:
+      tags: [content]
+      summary: Submit the contact form
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+      responses:
+        '201':
+          description: Message stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'

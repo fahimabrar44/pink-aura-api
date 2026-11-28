@@ -1,0 +1,482 @@
+{
+  "Metadata": {
+    "title": "Cross Cart — Health, Beauty & Wellness",
+    "description": "Bangladesh's trusted health and beauty store. Vitamins, supplements and skincare—100% authentic, cash on delivery, nationwide shipping."
+  },
+  "Announcement": {
+    "message": "Free delivery inside Dhaka on orders over ৳3,000 • 100% authentic products"
+  },
+  "Nav": {
+    "home": "Home",
+    "shop": "Shop",
+    "categories": "Categories",
+    "story": "Our Story",
+    "contact": "Contact"
+  },
+  "Header": {
+    "searchPlaceholder": "Search products...",
+    "searchLabel": "Search",
+    "account": "Account",
+    "loginCta": "Sign in",
+    "loginHint": "Sign in with email or phone",
+    "cart": "Cart",
+    "cartWithCount": "{count, plural, one {Cart, # item} other {Cart, # items}}",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "brandTagline": "Health • Beauty • Wellness"
+  },
+  "LocaleSwitcher": {
+    "label": "Change language"
+  },
+  "Hero": {
+    "eyebrow": "Bangladesh's trusted health & beauty store",
+    "titleLine1": "Everyday wellness,",
+    "titleLine2": "delivered with care.",
+    "description": "Trusted vitamins, supplements and skincare—all in one place. 100% authentic, cash on delivery, delivered nationwide.",
+    "primaryCta": "Start shopping",
+    "secondaryCta": "Why Cross Cart",
+    "featuredLabel": "This week's bestseller",
+    "featuredCta": "View details",
+    "socialProof": "{rating}/5 · {count}+ verified reviews",
+    "badgeCod": "Cash on delivery",
+    "badgeAuthentic": "100% authentic"
+  },
+  "Trust": {
+    "items": {
+      "authentic": {
+        "title": "100% authentic",
+        "description": "Sourced from authorized brands and distributors"
+      },
+      "cod": {
+        "title": "Cash on delivery",
+        "description": "Pay when your parcel arrives, anywhere in Bangladesh"
+      },
+      "delivery": {
+        "title": "Nationwide delivery",
+        "description": "1–2 days in Dhaka, 2–4 days everywhere else"
+      },
+      "returns": {
+        "title": "7-day returns",
+        "description": "Easy refunds on unopened products"
+      }
+    }
+  },
+  "Categories": {
+    "eyebrow": "Categories",
+    "title": "Find exactly what you need",
+    "subtitle": "From daily wellness to skin glow—the right product for every kind of care.",
+    "viewAll": "All categories",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "items": {
+      "supplements": {
+        "name": "Supplements",
+        "description": "Vitamins, minerals and daily nutrition"
+      },
+      "skincare": {
+        "name": "Skincare",
+        "description": "Serums, cleansers and glow-boosting care"
+      },
+      "haircare": {
+        "name": "Haircare",
+        "description": "Growth support and flake-free care"
+      },
+      "wellness": {
+        "name": "Wellness",
+        "description": "Sleep, stress and whole-body wellbeing"
+      }
+    }
+  },
+  "CategoriesPage": {
+    "eyebrow": "Categories",
+    "title": "Find exactly what you need",
+    "subtitle": "Our full collection, organised into four thoughtful categories—from daily vitamins to skincare and wellness.",
+    "helpTitle": "Not sure where to start?",
+    "helpDescription": "Tell our team what you're looking for and we'll help you choose the right product.",
+    "helpCta": "Ask for advice"
+  },
+  "CategoryPage": {
+    "eyebrow": "Category",
+    "allCategories": "All categories",
+    "relatedTitle": "Popular from other categories",
+    "emptyTitle": "No products in this category yet",
+    "emptyDescription": "Explore another category or browse the full shop.",
+    "exploreMore": "Explore other categories"
+  },
+  "Auth": {
+    "login": "Sign in",
+    "register": "Register",
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Sign in to your account with your email or phone number.",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "Open an account with either your email or phone number.",
+    "identifier": "Email or phone number",
+    "identifierPlaceholder": "you@example.com or 01XXXXXXXXX",
+    "email": "Email",
+    "phone": "Phone number",
+    "emailOptional": "Email (optional)",
+    "phoneOptional": "Phone number (optional)",
+    "contactHint": "Provide at least one—email or phone.",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "fullName": "Full name",
+    "passwordHint": "At least 8 characters",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account...",
+    "noAccount": "New to Cross Cart?",
+    "haveAccount": "Already have an account?",
+    "registerCta": "Create an account",
+    "loginCta": "Sign in",
+    "forgot": "Forgot your password?",
+    "forgotTitle": "Password reset",
+    "forgotSubtitle": "Get help signing back into your account.",
+    "forgotBody": "For security, password reset requests are verified by our support team. Send us the email or phone number on your account and we'll help you regain access.",
+    "forgotNote": "We'll verify your identity before you set a new password.",
+    "contactSupport": "Contact support",
+    "backToLogin": "Back to sign in",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "terms": "By registering you agree to our terms of service and privacy policy.",
+    "termsAccept": "I agree to the terms of service and privacy policy",
+    "termsLink": "terms of service",
+    "privacyLink": "privacy policy",
+    "invalidCredentials": "Your email/phone or password is incorrect.",
+    "invalidIdentifier": "Enter a valid email or phone number.",
+    "invalidPassword": "Password must be at least 8 characters.",
+    "passwordMismatch": "The passwords don't match.",
+    "invalidContact": "Enter a valid email or phone number—at least one.",
+    "emailTaken": "An account with this email already exists.",
+    "phoneTaken": "An account with this phone number already exists.",
+    "invalidName": "Enter your name.",
+    "genericError": "Something went wrong. Please try again.",
+    "welcomeTitle": "Your care, in one place",
+    "welcomeText": "Manage your orders, addresses and profile from a single account.",
+    "benefit1": "Faster checkout and order history",
+    "benefit2": "Saved addresses and profile",
+    "benefit3": "First to hear about new products and offers",
+    "secureNote": "Your password is stored securely."
+  },
+  "Account": {
+    "eyebrow": "My account",
+    "title": "Your account",
+    "welcome": "Welcome, {name}",
+    "overview": "Overview",
+    "orders": "Orders",
+    "addresses": "Addresses",
+    "profile": "Profile",
+    "logout": "Sign out",
+    "loading": "Loading...",
+    "recentOrders": "Recent orders",
+    "noOrders": "No orders yet",
+    "noOrdersDescription": "Start shopping and your orders will appear here.",
+    "shopCta": "Start shopping",
+    "ordersTitle": "Your orders",
+    "ordersDescription": "Track the status and details of every order.",
+    "orderNumber": "Order",
+    "status": "Status",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "date": "Date",
+    "items": "{count} items",
+    "viewOrder": "View details",
+    "backToOrders": "Back to all orders",
+    "orderDetailTitle": "Order details",
+    "orderTimeline": "Order updates",
+    "shippingAddress": "Delivery address",
+    "shipping": "Delivery charge",
+    "orderItems": "Items in this order",
+    "addressesTitle": "Saved addresses",
+    "addressesDescription": "Add or edit the addresses you use for delivery.",
+    "addAddress": "Add address",
+    "noAddresses": "No saved addresses yet",
+    "noAddressesDescription": "Add an address to make checkout faster.",
+    "default": "Default",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "profileTitle": "Profile",
+    "profileDescription": "Update your name, email or phone number.",
+    "emailVerified": "Email verified",
+    "phoneVerified": "Phone verified",
+    "notVerified": "Not verified",
+    "profileSaved": "Your profile has been saved.",
+    "addressSaved": "Address saved.",
+    "addressDeleted": "Address removed.",
+    "deleteAddressConfirm": "Delete this address?",
+    "accountSince": "Member since {date}",
+    "savedAddresses": "Saved addresses",
+    "totalOrders": "Total orders",
+    "quickLinks": "Quick links",
+    "supportTitle": "Need help?",
+    "supportText": "Our team is here for any order or product question.",
+    "supportCta": "Contact us",
+    "loginRequired": "Sign in to view your account.",
+    "emptyAddressLabel": "Address",
+    "fullName": "Full name",
+    "emailLabel": "Email",
+    "phoneLabel": "Phone number",
+    "invalidName": "Enter your name.",
+    "invalidContact": "Enter at least one valid email or phone number.",
+    "addressLabel": "Label",
+    "recipient": "Recipient name",
+    "addressPhone": "Phone number",
+    "division": "Division",
+    "district": "District",
+    "thana": "Thana / area",
+    "addressLine": "Full address",
+    "postcode": "Postcode (optional)",
+    "setDefault": "Set as default address",
+    "addressFormTitle": "Add an address",
+    "addressEditTitle": "Edit address",
+    "addressFormDescription": "Enter complete and accurate details for delivery.",
+    "statuses": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "return_requested": "Return requested",
+      "returned": "Returned",
+      "refunded": "Refunded",
+      "unpaid": "Unpaid",
+      "paid": "Paid",
+      "failed": "Failed"
+    }
+  },
+  "AboutPage": {
+    "valuesEyebrow": "What guides us",
+    "valuesTitle": "The principles behind every order",
+    "closingEyebrow": "Start here",
+    "closingTitle": "Your care journey can start today",
+    "shopCta": "Start shopping",
+    "contactCta": "Talk to us"
+  },
+  "ContactPage": {
+    "eyebrow": "Contact",
+    "title": "We'd love to hear from you",
+    "subtitle": "Whether it's a product, an order or delivery, our team is here to help.",
+    "formTitle": "Send us a message",
+    "formDescription": "Fill in the form and we'll get back to you as soon as we can.",
+    "name": "Your name",
+    "email": "Email",
+    "phone": "Phone number (optional)",
+    "phoneLabel": "Phone number",
+    "emailLabel": "Email",
+    "subject": "Subject",
+    "message": "Your message",
+    "submit": "Send message",
+    "sending": "Sending...",
+    "successTitle": "Message received",
+    "successDescription": "Thank you! Our team will get back to you shortly.",
+    "error": "We couldn't send your message. Please try again or call us directly.",
+    "requiredHint": "Fields marked with an asterisk are required.",
+    "channelsTitle": "Reach us directly",
+    "addressLabel": "Address",
+    "hoursTitle": "Support hours",
+    "hours": "Sat–Thu, 10:00 am – 8:00 pm",
+    "responseNote": "We usually reply within one working day.",
+    "faqTitle": "Looking for a quick answer?",
+    "faqDescription": "You'll find answers to common questions on our FAQ page.",
+    "faqCta": "Read the FAQ"
+  },
+  "Products": {
+    "eyebrow": "Bestsellers",
+    "title": "Loved by our customers",
+    "subtitle": "Trusted quality and transparent labels—chosen again and again.",
+    "viewAll": "View all products",
+    "addToCart": "Add to cart",
+    "added": "Added to cart",
+    "viewProduct": "View details",
+    "reviews": "{count} reviews",
+    "badgeBestseller": "Bestseller",
+    "badgeNew": "New",
+    "outOfStock": "Out of stock"
+  },
+  "Story": {
+    "eyebrow": "Why Cross Cart?",
+    "title": "Taking care of yourself should feel simple",
+    "description": "You shouldn't have to visit ten different places to find the right supplement or skincare. Cross Cart brings verified products, clear information and your preferred payment together under one roof.",
+    "points": {
+      "quality": {
+        "title": "Verified quality",
+        "description": "Every batch and expiry date is tracked, sourced from authorized suppliers."
+      },
+      "transparency": {
+        "title": "Honest information",
+        "description": "Ingredients, dosage and how-to—clearly explained in both Bangla and English."
+      },
+      "convenience": {
+        "title": "On your terms",
+        "description": "Cash on delivery today; bKash, Nagad and card payments coming soon."
+      }
+    },
+    "cta": "Shop now"
+  },
+  "Testimonials": {
+    "eyebrow": "Customer stories",
+    "title": "What they're saying",
+    "summaryCount": "600+ verified reviews",
+    "verified": "Verified",
+    "items": {
+      "one": {
+        "quote": "Authentic products, fast delivery and cash on delivery—a genuinely great experience from start to finish.",
+        "name": "Nusrat Jahan",
+        "location": "Dhanmondi, Dhaka"
+      },
+      "two": {
+        "quote": "The serum's ingredients and usage are explained so clearly. That transparency is what won me over.",
+        "name": "Sadia Islam",
+        "location": "Sylhet"
+      },
+      "three": {
+        "quote": "My order reached Chattogram within two days, and the packaging was so thoughtfully done.",
+        "name": "Tanvir Ahmed",
+        "location": "Chattogram"
+      }
+    }
+  },
+  "Newsletter": {
+    "eyebrow": "The Cross Cart Club",
+    "title": "New arrivals and offers, first",
+    "description": "Weekly wellness tips, exclusive discounts and launch news—straight to your inbox.",
+    "placeholder": "Your email address",
+    "button": "Subscribe",
+    "success": "Thank you! You're on the list.",
+    "invalid": "Please enter a valid email address.",
+    "error": "We couldn't subscribe you. Please try again.",
+    "note": "No spam, ever. Unsubscribe at any time."
+  },
+  "Footer": {
+    "description": "Bangladesh's trusted health and beauty store. Everyday wellness, delivered to your door.",
+    "shopTitle": "Shop",
+    "helpTitle": "Help",
+    "companyTitle": "Company",
+    "contactTitle": "Contact",
+    "links": {
+      "shopAll": "All products",
+      "supplements": "Supplements",
+      "skincare": "Skincare",
+      "haircare": "Haircare",
+      "wellness": "Wellness",
+      "faq": "FAQs",
+      "shipping": "Shipping policy",
+      "returns": "Returns & refunds",
+      "privacy": "Privacy policy",
+      "story": "Our story",
+      "contact": "Contact us",
+      "account": "My account",
+      "terms": "Terms of service"
+    },
+    "address": "House 12, Road 5, Dhanmondi, Dhaka 1205",
+    "phone": "+880 1700-000000",
+    "email": "hello@crosscart.com.bd",
+    "paymentsTitle": "Payments",
+    "payments": {
+      "cod": "Cash on delivery",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "ssl": "SSLCommerz"
+    },
+    "rights": "All rights reserved.",
+    "madeIn": "Made for Bangladesh, with love."
+  },
+  "Shop": {
+    "eyebrow": "Shop",
+    "title": "Everything for your everyday care",
+    "subtitle": "Supplements, skincare and wellness—verified quality, thoughtfully chosen.",
+    "all": "All",
+    "searchPlaceholder": "Search products or brands",
+    "searchButton": "Search",
+    "results": "{count, plural, one {# product found} other {# products found}}",
+    "forQuery": "Results for \"{query}\"",
+    "emptyTitle": "No products found",
+    "emptyDescription": "Try a different search or browse all products.",
+    "clearFilters": "Clear filters"
+  },
+  "Product": {
+    "breadcrumbHome": "Home",
+    "breadcrumbShop": "Shop",
+    "reviews": "{count} reviews",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "quantity": "Quantity",
+    "addToCart": "Add to cart",
+    "added": "Added to cart",
+    "buyNow": "Buy now",
+    "codNote": "Cash on delivery available",
+    "deliveryNote": "Delivered in 1–2 days in Dhaka",
+    "returnNote": "Easy 7-day returns",
+    "highlightsTitle": "Why you'll love it",
+    "detailsTitle": "Details",
+    "relatedTitle": "You may also like",
+    "notFoundTitle": "Product not found"
+  },
+  "Quantity": {
+    "label": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
+  },
+  "Info": {
+    "eyebrow": "Information",
+    "otherPages": "More information",
+    "helpTitle": "Need a hand?",
+    "helpDescription": "Our team is ready to answer your question by email or phone.",
+    "contactCta": "Contact us",
+    "stillHaveQuestions": "Didn't find your answer?",
+    "stillHaveQuestionsDescription": "Send us your question and we'll reply personally.",
+    "placeholderTitle": "This page is being prepared",
+    "placeholderDescription": "We're finalising this information. If you need help right now, our team is one message away.",
+    "shopCta": "Back to shop"
+  },
+  "Cart": {
+    "title": "Your cart",
+    "subtitle": "Review your favourites, then head to checkout.",
+    "emptyTitle": "Your cart is empty",
+    "emptyDescription": "Add a supplement or skincare favourite from the shop to get started.",
+    "continueShopping": "Continue shopping",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "remove": "Remove",
+    "quantity": "Quantity",
+    "summaryTitle": "Order summary",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "shippingAtCheckout": "Calculated at checkout",
+    "total": "Total",
+    "checkout": "Proceed to checkout",
+    "codNote": "Cash on delivery: pay when your parcel arrives.",
+    "freeShippingProgress": "Add {amount} more for free delivery",
+    "freeShippingReached": "You've unlocked free delivery!",
+    "clear": "Clear cart"
+  },
+  "Checkout": {
+    "eyebrow": "Checkout",
+    "title": "Checkout is coming soon",
+    "description": "We're putting the final touches on COD checkout and order tracking. Your cart is saved in the meantime.",
+    "steps": {
+      "address": {
+        "title": "Delivery details",
+        "description": "Name, phone and delivery address"
+      },
+      "payment": {
+        "title": "Choose payment",
+        "description": "Cash on delivery now; bKash, Nagad and SSLCommerz soon"
+      },
+      "confirm": {
+        "title": "Confirm your order",
+        "description": "Order updates by SMS and email"
+      }
+    },
+    "backToCart": "Back to cart",
+    "continueShopping": "Continue shopping"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "This link may be old or incorrect. Start again from the shop.",
+    "cta": "Back to shop"
+  }
+}

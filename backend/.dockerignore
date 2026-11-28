@@ -1,0 +1,6 @@
+build/
+out/
+.git/
+.gitignore
+*.log
+*.dump

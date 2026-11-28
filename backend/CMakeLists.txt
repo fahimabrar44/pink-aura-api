@@ -1,0 +1,156 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(
+  crosscart_backend
+  VERSION 0.1.0
+  DESCRIPTION "Cross Cart REST API"
+  LANGUAGES C
+)
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(CC_ENABLE_ASAN "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
+option(CC_BUILD_TESTS "Build the Unity unit tests" ON)
+
+if(CC_ENABLE_ASAN)
+  add_compile_options(
+    -fsanitize=address,undefined
+    -fno-omit-frame-pointer
+    -fno-sanitize-recover=all
+  )
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+find_package(Threads REQUIRED)
+find_package(PkgConfig REQUIRED)
+find_package(PostgreSQL REQUIRED)
+find_package(OpenSSL REQUIRED)
+find_package(CURL REQUIRED)
+
+pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
+pkg_check_modules(ARGON2 REQUIRED IMPORTED_TARGET libargon2)
+
+include(FetchContent)
+
+# CivetWeb: embedded HTTP server. TLS is terminated by Nginx, so SSL support is off.
+set(CIVETWEB_ENABLE_CXX OFF CACHE BOOL "" FORCE)
+set(CIVETWEB_ENABLE_SSL OFF CACHE BOOL "" FORCE)
+set(CIVETWEB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(CIVETWEB_ENABLE_SERVER_EXECUTABLE OFF CACHE BOOL "" FORCE)
+set(CIVETWEB_ENABLE_WEBSOCKETS OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+  civetweb
+  GIT_REPOSITORY https://github.com/civetweb/civetweb.git
+  GIT_TAG v1.16
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(civetweb)
+
+add_library(
+  crosscart_core
+  STATIC
+  src/account.c
+  src/api_util.c
+  src/app.c
+  src/auth.c
+  src/catalog.c
+  src/config.c
+  src/db.c
+  src/http.c
+  src/jwt.c
+  src/public_api.c
+  src/util/ids.c
+  src/util/log.c
+  src/util/strings.c
+  src/validate.c
+)
+
+target_include_directories(crosscart_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+target_link_libraries(
+  crosscart_core
+  PUBLIC
+    civetweb-c-library
+    PostgreSQL::PostgreSQL
+    OpenSSL::Crypto
+    CURL::libcurl
+    PkgConfig::JSONC
+    PkgConfig::ARGON2
+    Threads::Threads
+)
+
+target_compile_definitions(crosscart_core PUBLIC _POSIX_C_SOURCE=200809L)
+
+target_compile_options(
+  crosscart_core
+  PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Werror
+    -Wshadow
+    -Wformat=2
+    -Wundef
+    $<$<CONFIG:Release>:-fstack-protector-strong>
+    $<$<CONFIG:Release>:-D_FORTIFY_SOURCE=3>
+)
+
+add_executable(crosscart-api src/main.c)
+target_link_libraries(crosscart-api PRIVATE crosscart_core)
+
+target_compile_options(
+  crosscart-api
+  PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Werror
+    -Wshadow
+    -Wformat=2
+    -Wundef
+    $<$<CONFIG:Release>:-fstack-protector-strong>
+)
+
+if(UNIX AND NOT APPLE)
+  target_link_options(crosscart-api PRIVATE -Wl,-z,relro,-z,now)
+endif()
+
+install(TARGETS crosscart-api RUNTIME DESTINATION bin)
+
+if(CC_BUILD_TESTS)
+  enable_testing()
+
+  set(UNITY_EXTENSION_FIXTURE_ENABLED OFF CACHE BOOL "" FORCE)
+  set(UNITY_EXTENSION_MEMORY_ENABLED OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(
+    unity
+    GIT_REPOSITORY https://github.com/ThrowTheSwitch/Unity.git
+    GIT_TAG v2.6.0
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(unity)
+
+  add_executable(
+    crosscart_tests
+    tests/test_main.c
+    src/jwt.c
+    src/util/strings.c
+    src/validate.c
+  )
+  target_include_directories(crosscart_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_link_libraries(
+    crosscart_tests
+    PRIVATE
+      unity
+      OpenSSL::Crypto
+      PkgConfig::JSONC
+  )
+  target_compile_definitions(crosscart_tests PRIVATE _POSIX_C_SOURCE=200809L)
+  target_compile_options(crosscart_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_test(NAME crosscart_unit COMMAND crosscart_tests)
+endif()
