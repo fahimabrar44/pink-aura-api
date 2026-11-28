@@ -205,6 +205,7 @@ The backend source is the source of truth while the API is being finalized; see 
 - **Database:** PostgreSQL 18.7 initialized locally; both `0001_init.sql` and `0002_auth_catalog.sql` applied cleanly (4 categories, 10 products, variants and inventory seeded).
 - **API smoke:** health, readiness, metadata, catalog, register/login by email and phone, refresh rotation, profile, addresses, orders, newsletter and contact were exercised against the live API — **35/35 core checks passed**. CivetWeb answers `OPTIONS` itself, so direct cross-origin preflight is not part of the tested same-origin flow; local development uses the Next.js `/api/v1` proxy below.
 - **Environment limit:** this Windows host has an Application Control policy that starts blocking unsigned locally built executables after their first run (`0xC0E90002`), including the API binary and GCC's `cc1.exe`. Repeatable builds/runs should therefore use Docker or Linux. This does not affect the Docker/Nginx deployment path.
+- Full details and reproduction commands: [`VERIFICATION.md`](./VERIFICATION.md).
 
 Run the API smoke test yourself while the API is up:
 
