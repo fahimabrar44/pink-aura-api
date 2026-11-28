@@ -119,7 +119,16 @@ npm install
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_API_BASE_URL` (default `/api/v1`). Frontend-only browsing works using the demo catalog, but register/login/account pages need the API and PostgreSQL running (for example via `docker compose up`). The Next.js dev server does not proxy `/api` by itself; in production Nginx routes `/api/v1/*` to the C API and everything else to Next.js.
+Set `NEXT_PUBLIC_API_BASE_URL` (default `/api/v1`). Frontend-only browsing works using the demo catalog, but register/login/account pages need the API and PostgreSQL running (for example via `docker compose up`).
+
+For local frontend + backend development without Nginx, create `frontend/.env.local` with:
+
+```bash
+# Server-side dev proxy: /api/v1/* -> the C API
+API_INTERNAL_URL=http://localhost:8080/api/v1
+```
+
+Next.js rewrites `/api/v1/*` to that URL only when `API_INTERNAL_URL` is set; in production Nginx routes the same path directly to the API.
 
 Useful checks:
 

@@ -7,6 +7,20 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    const apiInternalUrl = process.env.API_INTERNAL_URL;
+
+    if (!apiInternalUrl) {
+      return [];
+    }
+
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${apiInternalUrl.replace(/\/$/, "")}/:path*`,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
