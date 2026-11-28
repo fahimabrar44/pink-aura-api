@@ -94,7 +94,7 @@ Result: 35/35 core checks passed before the optional CORS preflight assertion:
 - categories list/detail (4 categories)
 - products list/detail (10 products, total 10)
 - register (201), duplicate email (409)
-- Argon2id login by phone and email/phone session
+- Argon2id login by phone; the smoke script also covers login by email (added after the host policy blocked further API starts)
 - `auth/me`, invalid token (401)
 - profile update
 - address create/list

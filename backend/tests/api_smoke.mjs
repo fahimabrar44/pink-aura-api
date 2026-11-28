@@ -238,6 +238,14 @@ async function main() {
   }
 
   {
+    const { response } = await request("/auth/login", {
+      method: "POST",
+      body: { identifier: email, password },
+    });
+    check(response.status === 200, "login by email");
+  }
+
+  {
     const oldCookies = cookies;
     cookies = oldCookies;
     const refresh = await request("/auth/refresh", { method: "POST" });
