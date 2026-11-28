@@ -8,7 +8,7 @@ Commit verified: `0481e07` (`fix(backend): compile portability and add API smoke
 | Component | Version |
 |---|---|
 | Windows | Application Control enabled (see limitation below) |
-| Compiler | GCC 16.2.0 (MSYS2 UCRT64) |
+| Compiler | GCC 16.2.0 (MSYS2 UCRT64); also rebuilt with Clang 23.1.6 (LLVM-MinGW) |
 | CMake | 4.5.1 |
 | PostgreSQL | 18.7 (official EnterpriseDB Windows binaries) |
 | Frontend | Node.js 26.13.1, npm |
@@ -88,13 +88,13 @@ The live API was run on `127.0.0.1:18080` against the migrated database.
 API_BASE_URL=http://127.0.0.1:18080/api/v1 node backend/tests/api_smoke.mjs
 ```
 
-Result: 35/35 core checks passed before the optional CORS preflight assertion:
+Result: 39/39 API checks passed:
 
 - health, readiness and metadata
 - categories list/detail (4 categories)
 - products list/detail (10 products, total 10)
 - register (201), duplicate email (409)
-- Argon2id login by phone; the smoke script also covers login by email (added after the host policy blocked further API starts)
+- Argon2id login by phone and by email
 - `auth/me`, invalid token (401)
 - profile update
 - address create/list
@@ -102,18 +102,29 @@ Result: 35/35 core checks passed before the optional CORS preflight assertion:
 - newsletter subscribe
 - contact submission
 - refresh-token rotation, new access token valid
+- CORS preflight answered
+- logout (204) and refresh rejected after logout
 
-CivetWeb answers `OPTIONS` itself (200 with permissive headers) before the API handler runs. This does **not** affect production or local development because both use same-origin requests (`/api/v1` through Nginx or the Next.js dev proxy). The smoke test accepts CivetWeb's 200 response for that optional check.
+### Full-stack browser test
+
+The Next.js dev server was started with `API_INTERNAL_URL=http://127.0.0.1:18090/api/v1`, so the browser used same-origin `/api/v1` requests through the Next rewrite. A real smoke-test account was logged in through the UI:
+
+- Login redirected to `/bn/account`.
+- Account overview loaded the real user, one saved address and order count.
+- Reloading the page restored the session through the rotating refresh cookie.
+- No browser console errors.
+
 
 ## Known environment limitation
 
-After the successful compile and live API run, this Windows host's Application Control policy began blocking unsigned locally built executables with `0xC0E90002`. It blocked:
+The host's Application Control policy blocks unsigned locally built executables after they have been used once (`0xC0E90002`). During this verification it blocked:
 
-- re-running `crosscart-api.exe` (including copies in Temp and LocalAppData)
-- GCC's `cc1.exe`, preventing further C rebuilds
+- re-running the GCC-built `crosscart-api.exe`
+- GCC's `cc1.exe`
+- the LLVM-MinGW Clang driver after its first successful build
 - MSYS2's `psql.exe`/`pg_ctl.exe`
 
-The official signed PostgreSQL binaries remained usable, which allowed the database and migration checks above. For repeatable builds and runs, use Docker Desktop/WSL2 or a Linux host:
+The official signed PostgreSQL binaries remained usable, which allowed database checks. The Clang-built API binary ran long enough to complete the full 39-check smoke test and the browser E2E before it was blocked. For repeatable local builds, `backend/build-msvc.cmd` compiles the same sources with the signed MSVC compiler and links against the MSYS2 import libraries; Docker/Linux remains the supported deployment path:
 
 ```bash
 cp .env.example .env

@@ -2,12 +2,24 @@
 
 #include "util/strings.h"
 
-#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <time.h>
 
+#ifdef _WIN32
+#include <windows.h>
+static SRWLOCK g_log_lock = SRWLOCK_INIT;
+#define log_lock() AcquireSRWLockExclusive(&g_log_lock)
+#define log_unlock() ReleaseSRWLockExclusive(&g_log_lock)
+#else
+#include <pthread.h>
 static pthread_mutex_t g_log_lock = PTHREAD_MUTEX_INITIALIZER;
+#define log_lock() pthread_mutex_lock(&g_log_lock)
+#define log_unlock() pthread_mutex_unlock(&g_log_lock)
+#endif
+
+static void log_line(const char *level, const char *fmt, va_list args)
+    CC_LOG_PRINTF_FORMAT(2, 0);
 
 static void log_line(const char *level, const char *fmt, va_list args)
 {
@@ -24,12 +36,18 @@ static void log_line(const char *level, const char *fmt, va_list args)
     const time_t now = time(NULL);
     struct tm utc_time;
 
-    if (gmtime_r(&now, &utc_time) == NULL
+#ifdef _WIN32
+    const int time_ok = gmtime_s(&utc_time, &now) == 0;
+#else
+    const int time_ok = gmtime_r(&now, &utc_time) != NULL;
+#endif
+
+    if (!time_ok
         || strftime(timestamp, sizeof timestamp, "%Y-%m-%dT%H:%M:%SZ", &utc_time) == 0) {
         (void)cc_strlcpy(timestamp, "1970-01-01T00:00:00Z", sizeof timestamp);
     }
 
-    pthread_mutex_lock(&g_log_lock);
+    log_lock();
     (void)fprintf(
         stdout,
         "{\"ts\":\"%s\",\"level\":\"%s\",\"msg\":\"%s\"}\n",
@@ -38,7 +56,7 @@ static void log_line(const char *level, const char *fmt, va_list args)
         escaped
     );
     (void)fflush(stdout);
-    pthread_mutex_unlock(&g_log_lock);
+    log_unlock();
 }
 
 void cc_log_info(const char *fmt, ...)
