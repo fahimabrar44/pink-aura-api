@@ -5,6 +5,7 @@
 
 # Backend build output
 backend/build/
+backend/build-*/
 backend/out/
 CMakeFiles/
 CMakeCache.txt

@@ -245,7 +245,7 @@ static void register_routes(struct mg_context *ctx, cc_app *app)
     mg_set_request_handler(ctx, "/api/v1/newsletter", cc_public_newsletter_handle, app);
     mg_set_request_handler(ctx, "/api/v1/contact", cc_public_contact_handle, app);
 
-    /* Prefix handler: unmatched /api/v1/* requests get a JSON 404. */
+    /* Prefix handler: unmatched /api/v1/... requests get a JSON 404. */
     mg_set_request_handler(ctx, "/api/v1", handle_api_not_found, app);
 }
 

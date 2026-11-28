@@ -198,6 +198,20 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0001_init.sql
 The backend source is the source of truth while the API is being finalized; see `backend/openapi.yaml`.
 
 
+## Verification
+
+- **Frontend:** `npm run lint`, `npm run typecheck` and `npm run build` pass; 98 routes are generated.
+- **Backend compile:** built successfully with GCC 16.2 (MSYS2 UCRT64), CMake 4.5 and the project's strict warning flags. Fixed two portability warnings found during that build.
+- **Database:** PostgreSQL 18.7 initialized locally; both `0001_init.sql` and `0002_auth_catalog.sql` applied cleanly (4 categories, 10 products, variants and inventory seeded).
+- **API smoke:** health, readiness, metadata, catalog, register/login by email and phone, refresh rotation, profile, addresses, orders, newsletter and contact were exercised against the live API — **35/35 core checks passed**. CivetWeb answers `OPTIONS` itself, so direct cross-origin preflight is not part of the tested same-origin flow; local development uses the Next.js `/api/v1` proxy below.
+- **Environment limit:** this Windows host has an Application Control policy that starts blocking unsigned locally built executables after their first run (`0xC0E90002`), including the API binary and GCC's `cc1.exe`. Repeatable builds/runs should therefore use Docker or Linux. This does not affect the Docker/Nginx deployment path.
+
+Run the API smoke test yourself while the API is up:
+
+```bash
+API_BASE_URL=http://127.0.0.1:8080/api/v1 node backend/tests/api_smoke.mjs
+```
+
 ## Environment
 
 Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.

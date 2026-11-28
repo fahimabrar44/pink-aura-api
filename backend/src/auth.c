@@ -88,7 +88,7 @@ static void request_ip(struct mg_connection *conn, char *out, size_t out_size)
 {
     const struct mg_request_info *request = mg_get_request_info(conn);
 
-    if (request == NULL || request->remote_addr == NULL) {
+    if (request == NULL || request->remote_addr[0] == '\0') {
         (void)cc_strlcpy(out, "", out_size);
         return;
     }

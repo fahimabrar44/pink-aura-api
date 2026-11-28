@@ -61,7 +61,7 @@ static void contact_request_meta(
 {
     const struct mg_request_info *request = mg_get_request_info(conn);
 
-    if (request == NULL || request->remote_addr == NULL) {
+    if (request == NULL || request->remote_addr[0] == '\0') {
         (void)cc_strlcpy(ip, "", ip_size);
     } else {
         (void)cc_strlcpy(ip, request->remote_addr, ip_size);
