@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   MapPin,
   Package,
+  ShieldCheck,
   UserRound,
   LogOut,
   Loader2,
@@ -24,6 +25,8 @@ const navItems = [
   { href: "/account/addresses", key: "addresses", icon: MapPin },
   { href: "/account/profile", key: "profile", icon: UserRound },
 ] as const;
+
+const staffRoles = ["support", "catalog_manager", "admin", "super_admin"];
 
 export function AccountShell({ children }: { children: ReactNode }) {
   const t = useTranslations("Account");
@@ -51,6 +54,12 @@ export function AccountShell({ children }: { children: ReactNode }) {
   }
 
   const initial = user.full_name.trim().charAt(0) || "C";
+  const visibleNavItems = staffRoles.includes(user.role)
+    ? [
+        ...navItems,
+        { href: "/admin", key: "adminPanel", icon: ShieldCheck } as const,
+      ]
+    : navItems;
 
   function isActive(href: string) {
     if (href === "/account") {
@@ -103,7 +112,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
               aria-label={t("eyebrow")}
               className="mt-3 flex gap-1 overflow-x-auto rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs md:grid md:gap-0.5"
             >
-              {navItems.map((item) => (
+              {visibleNavItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}

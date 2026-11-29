@@ -23,7 +23,7 @@ npm run typecheck
 npm run build
 ```
 
-Result: all commands passed. Production build generated 98 routes (Bangla + English), including account, auth, category, product, info and 404 routes.
+Result: all commands passed. Production build generated 101 routes (Bangla + English), including account, auth, checkout, admin, category, product, info and 404 routes.
 
 Browser checks:
 - Home, shop, product pages, categories, about, contact, info pages, cart and 404 render with no console errors.
@@ -129,6 +129,36 @@ A real account was logged in through the UI:
 - reloading restored the session through the rotating refresh cookie
 - no browser console errors
 
+## Checkout browser test
+
+Guest and signed-in COD checkout were exercised against the live Next.js proxy and C API:
+
+| Case | Result |
+|---|---|
+| Guest checkout with new address | Order `CC-261129-0042` placed |
+| Coupon `UITEST1129` (5%, min BDT 500) | Discount applied server-side |
+| Outside-Dhaka delivery | BDT 120 delivery charged |
+| Signed-in checkout with new address | Order `CC-261129-0041` placed |
+| Signed-in checkout with saved address | Order `CC-261129-0043` placed |
+| Success screen → order detail link | Opened the real order page with items, totals and timeline |
+| Cart after successful order | Local cart and header count cleared |
+
+The browser console reported no errors during any checkout step. The server recalculated subtotal, discount, delivery and total on every review; the client never sends prices.
+
+## Admin panel browser test
+
+| Case | Result |
+|---|---|
+| Customer opens `/bn/admin` | “No admin access”, with switch-account action |
+| Staff sign-in at `/bn/admin` | Dashboard loaded with live counts and recent orders |
+| Order status `pending → confirmed` | Order `CC-261129-0041` updated |
+| Product edit drawer | Opened and saved a no-op price/status update |
+| Coupon create | `UITEST1129` created and listed |
+| All tabs (orders, products, inventory, customers, reviews, coupons) | Loaded with no console errors |
+| Account navigation | “Admin panel” link visible only for staff roles |
+
+Local development admin account: `admin@crosscart.local` / `CrossCart#Admin2026` (local only, see `README.md`).
+
 ## Known environment limitation
 
 The host's Application Control policy blocks unsigned locally built executables after they have been used once (`0xC0E90002`). It blocked GCC's `cc1`, LLVM-MinGW Clang, MSYS2 `psql`/`pg_ctl`, and some repeated API binary runs. The signed MSVC compiler remained usable and produced the final binary used for the 155 checks.
@@ -154,7 +184,7 @@ API_BASE_URL=http://localhost/api/v1 node backend/tests/full_api_smoke.mjs
 - bKash / Nagad / SSLCommerz gateway calls and webhooks (COD is live and verified)
 - SMTP/SMS delivery for verification and password-reset tokens (dev returns `debug_token`; production requires a provider)
 - Cloudinary signed uploads
-- Admin UI (APIs are implemented)
-- Frontend checkout/cart integration (storefront still uses the local demo cart/catalog)
+- API-backed storefront catalogue rendering (the storefront still reads the curated demo catalogue; checkout/cart do use the API)
 - Login rate limiting/brute-force lockout
-- Full CMS/settings/audit-log admin surface
+- Full CMS/settings/audit-log admin surface and bulk inventory/stock adjustment UI
+- Docker/Nginx runtime (Docker is not installed on this host)

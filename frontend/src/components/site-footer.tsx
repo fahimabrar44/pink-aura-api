@@ -5,6 +5,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { Link } from "@/i18n/navigation";
 import { getCopyrightYear } from "@/lib/copyright";
 import { container } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 async function CopyrightLine({ rights }: { rights: string }) {
   const year = await getCopyrightYear();
@@ -122,7 +123,15 @@ export function SiteFooter() {
             {(["cod", "bkash", "nagad", "ssl"] as const).map((provider) => (
               <span
                 key={provider}
-                className="rounded-full border border-cream/10 bg-cream/5 px-2.5 py-1 text-[9.5px] font-medium text-cream/60"
+                title={
+                  provider === "cod" ? undefined : t("comingSoon")
+                }
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-[9.5px] font-medium",
+                  provider === "cod"
+                    ? "border-gold/25 bg-gold/10 text-cream/85"
+                    : "border-cream/10 bg-cream/5 text-cream/35",
+                )}
               >
                 {t(`payments.${provider}`)}
               </span>

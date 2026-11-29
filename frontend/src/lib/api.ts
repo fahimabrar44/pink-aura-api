@@ -159,3 +159,178 @@ export type OrderDetail = OrderSummary & {
     created_at: string;
   }>;
 };
+
+export type CartItem = {
+  id: string;
+  variant_id: string;
+  product_id: string;
+  product_slug: string;
+  product_name: string;
+  variant_name: string;
+  image_url: string | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  stock: number;
+};
+
+export type ApiCart = {
+  id: string;
+  items: CartItem[];
+  item_count: number;
+  subtotal: number;
+  currency: "BDT";
+};
+
+export type PaymentMethod = {
+  id: "cod" | "bkash" | "nagad" | "sslcommerz" | string;
+  label: string;
+  enabled: boolean;
+  available: boolean;
+};
+
+export type CheckoutIssue = {
+  code: string;
+  message: string;
+  variant_id?: string;
+  requested_quantity?: number;
+  available_quantity?: number;
+};
+
+export type CheckoutValidation = {
+  cart: ApiCart | null;
+  shipping_fee: number;
+  discount: number;
+  total: number;
+  issues: CheckoutIssue[];
+  currency: "BDT";
+  free_shipping: boolean;
+};
+
+export type CheckoutShippingAddress = {
+  recipient: string;
+  phone: string;
+  division: string;
+  district: string;
+  thana: string;
+  address_line: string;
+  label?: string;
+  postcode?: string;
+  email?: string;
+};
+
+export type CheckoutPayload = {
+  address_id?: string;
+  shipping_address?: CheckoutShippingAddress;
+  guest_email?: string;
+  guest_phone?: string;
+  payment_method: "cod";
+  coupon_code?: string;
+  customer_note?: string;
+};
+
+export type AdminDashboard = {
+  orders_today: number;
+  total_orders: number;
+  total_revenue: number;
+  customers: number;
+  low_stock_variants: number;
+  pending_reviews: number;
+  pending_orders: number;
+  confirmed_orders: number;
+};
+
+export type AdminOrder = {
+  id: string;
+  order_number: string;
+  status: string;
+  payment_status: string;
+  payment_provider: string | null;
+  total: number;
+  currency: "BDT";
+  customer_name: string;
+  customer_email: string | null;
+  customer_phone: string | null;
+  items_count: number;
+  placed_at: string;
+};
+
+export type AdminProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  status: "draft" | "active" | "archived";
+  price: number;
+  compare_at_price: number | null;
+  is_featured: boolean;
+  sold_count: number;
+  rating: number;
+  review_count: number;
+  stock_available: number;
+  created_at: string;
+};
+
+export type AdminCustomer = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  status: string;
+  created_at: string;
+  order_count: number;
+  total_spent: number;
+  last_order_at: string | null;
+};
+
+export type AdminInventoryEntry = {
+  variant_id: string;
+  sku: string;
+  variant_name: string;
+  product_id: string;
+  product_name: string;
+  product_slug: string;
+  batch_id: string | null;
+  batch_no: string | null;
+  expiry_date: string | null;
+  qty_remaining: number;
+  variant_stock: number;
+};
+
+export type AdminReview = {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  status: "pending" | "approved" | "rejected";
+  admin_reply: string | null;
+  created_at: string;
+  product_id: string;
+  product_slug: string;
+  product_name: string;
+  customer_name: string;
+  customer_email: string;
+};
+
+export type AdminCoupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  type: "percent" | "fixed" | "free_shipping";
+  value: number;
+  min_order: number;
+  max_discount: number | null;
+  starts_at: string;
+  ends_at: string | null;
+  usage_limit: number | null;
+  per_user_limit: number | null;
+  first_order_only: boolean;
+  is_active: boolean;
+  created_at: string;
+  redemption_count?: number;
+};
+
+export type PaginatedResponse<K extends string, T> = {
+  page: number;
+  limit: number;
+  total: number;
+} & Record<K, T[]>;

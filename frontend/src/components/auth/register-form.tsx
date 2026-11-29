@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api";
+import { postAuthPath } from "@/lib/auth-redirect";
 import { register, useAuth } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,7 @@ const phonePattern = /^(?:\+?88)?01[3-9]\d{8}$/;
 const inputClass =
   "h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10";
 
-export function RegisterForm() {
+export function RegisterForm({ redirectTo }: { redirectTo?: string } = {}) {
   const t = useTranslations("Auth");
   const router = useRouter();
   const { status } = useAuth();
@@ -33,9 +34,9 @@ export function RegisterForm() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/account");
+      router.replace(postAuthPath("/account", redirectTo));
     }
-  }, [router, status]);
+  }, [redirectTo, router, status]);
 
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -88,7 +89,7 @@ export function RegisterForm() {
         ...(phone ? { phone } : {}),
         password: form.password,
       });
-      router.push("/account");
+      router.push(postAuthPath("/account", redirectTo));
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "EMAIL_TAKEN") {
         setError(t("emailTaken"));

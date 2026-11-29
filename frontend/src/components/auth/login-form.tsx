@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api";
+import { postAuthPath } from "@/lib/auth-redirect";
 import { login, useAuth } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,7 @@ const phonePattern = /^(?:\+?88)?01[3-9]\d{8}$/;
 const inputClass =
   "h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10";
 
-export function LoginForm() {
+export function LoginForm({ redirectTo }: { redirectTo?: string } = {}) {
   const t = useTranslations("Auth");
   const router = useRouter();
   const { status } = useAuth();
@@ -27,9 +28,9 @@ export function LoginForm() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/account");
+      router.replace(postAuthPath("/account", redirectTo));
     }
-  }, [router, status]);
+  }, [redirectTo, router, status]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +54,7 @@ export function LoginForm() {
 
     try {
       await login(isEmail ? trimmedIdentifier : normalizedPhone, password);
-      router.push("/account");
+      router.push(postAuthPath("/account", redirectTo));
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
         setError(t("invalidCredentials"));

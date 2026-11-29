@@ -7,7 +7,13 @@ export function formatNumber(value: number, locale: Locale): string {
 }
 
 export function formatPrice(paisa: number, locale: Locale): string {
-  return `৳${formatNumber(paisa / 100, locale)}`;
+  const taka = paisa / 100;
+  const hasPaisa = Math.abs(taka - Math.round(taka)) > 0.004;
+
+  return `৳${new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-US", {
+    minimumFractionDigits: hasPaisa ? 2 : 0,
+    maximumFractionDigits: hasPaisa ? 2 : 0,
+  }).format(taka)}`;
 }
 
 export function formatRating(value: number, locale: Locale): string {
