@@ -55,6 +55,13 @@ add_library(
   STATIC
   src/account.c
   src/admin.c
+  src/admin_catalog_extra.c
+  src/admin_content_extra.c
+  src/admin_customer_extra.c
+  src/admin_extra.c
+  src/admin_order_extra.c
+  src/admin_review_extra.c
+  src/admin_util.c
   src/api_util.c
   src/app.c
   src/auth.c
@@ -68,6 +75,7 @@ add_library(
   src/engagement.c
   src/http.c
   src/jwt.c
+  src/mail.c
   src/public_api.c
   src/util/ids.c
   src/util/log.c

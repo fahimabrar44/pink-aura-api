@@ -1,5 +1,6 @@
 #include "admin.h"
 
+#include "admin_extra.h"
 #include "api_util.h"
 #include "app.h"
 #include "auth.h"
@@ -1262,12 +1263,27 @@ static int handle_reviews_list(struct mg_connection *conn, cc_db *db)
         status_param = status;
     }
 
-    const char *count_params[1] = { status_param };
+    char product[161];
+    product[0] = '\0';
+
+    const int product_found = cc_api_query_param(conn, "product", product, sizeof product);
+
+    if (product_found < 0) {
+        return send_validation_error(conn, "product is too long.");
+    }
+
+    const char *product_param = product_found == 1 && product[0] != '\0'
+        ? product
+        : NULL;
+
+    const char *count_params[2] = { status_param, product_param };
     PGresult *count_result = cc_db_exec(
         db,
         "SELECT count(*)::bigint FROM reviews r "
-        "WHERE ($1::text IS NULL OR r.status = $1)",
-        1,
+        "JOIN products p ON p.id = r.product_id "
+        "WHERE ($1::text IS NULL OR r.status = $1) "
+        "AND ($2::text IS NULL OR p.slug = $2 OR p.id::text = $2)",
+        2,
         count_params
     );
 
@@ -1296,7 +1312,7 @@ static int handle_reviews_list(struct mg_connection *conn, cc_db *db)
         (long long)(page - 1) * (long long)limit
     );
 
-    const char *params[3] = { status_param, limit_text, offset_text };
+    const char *params[4] = { status_param, product_param, limit_text, offset_text };
     PGresult *result = cc_db_exec(
         db,
         "SELECT r.id::text, r.rating, r.title, r.body, r.status, r.admin_reply, "
@@ -1306,8 +1322,9 @@ static int handle_reviews_list(struct mg_connection *conn, cc_db *db)
         "FROM reviews r JOIN products p ON p.id = r.product_id "
         "LEFT JOIN users u ON u.id = r.user_id "
         "WHERE ($1::text IS NULL OR r.status = $1) "
-        "ORDER BY r.created_at DESC, r.id LIMIT $2::int OFFSET $3::int",
-        3,
+        "AND ($2::text IS NULL OR p.slug = $2 OR p.id::text = $2) "
+        "ORDER BY r.created_at DESC, r.id LIMIT $3::int OFFSET $4::int",
+        4,
         params
     );
 
@@ -2095,6 +2112,20 @@ int cc_admin_handle(struct mg_connection *conn, void *cbdata)
             "FORBIDDEN",
             "This account does not have admin access."
         );
+    }
+
+    const int extra_status = cc_admin_extra_dispatch(
+        conn,
+        &db,
+        &app->config,
+        &context,
+        role,
+        suffix
+    );
+
+    if (extra_status != -2) {
+        cc_db_close(&db);
+        return extra_status;
     }
 
     int sent = 0;

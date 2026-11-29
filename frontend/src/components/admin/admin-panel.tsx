@@ -12,10 +12,12 @@ import {
   Star,
   Ticket,
   Users,
+  FileText,
 } from "lucide-react";
 import { useState } from "react";
 
 import { AdminCoupons } from "@/components/admin/admin-coupons";
+import { AdminContentManager } from "@/components/admin/admin-content";
 import { AdminCustomers } from "@/components/admin/admin-customers";
 import { AdminInventory } from "@/components/admin/admin-inventory";
 import { AdminOrders } from "@/components/admin/admin-orders";
@@ -49,6 +51,7 @@ const sections: Array<{
   { id: "customers", label: "Customers", icon: Users },
   { id: "reviews", label: "Reviews", icon: Star },
   { id: "coupons", label: "Coupons", icon: Ticket },
+  { id: "content", label: "Content", icon: FileText },
 ];
 
 const roleLabels: Record<string, string> = {
@@ -237,8 +240,10 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
           <AdminCustomers />
         ) : section === "reviews" ? (
           <AdminReviews />
-        ) : (
+        ) : section === "coupons" ? (
           <AdminCoupons />
+        ) : (
+          <AdminContentManager />
         )}
       </div>
     </div>

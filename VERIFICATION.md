@@ -55,6 +55,7 @@ PostgreSQL 18.7 was initialised locally and all migrations were applied with `ON
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0001_init.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0002_auth_catalog.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0003_commerce_content.sql
+psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0004_admin_control.sql
 ```
 
 Result: all migrations applied cleanly.
@@ -116,7 +117,7 @@ Covered:
 - verified-purchase review creation, pending queue, approval and public visibility
 - admin coupon creation and listing
 
-**Total: 155 API checks passed.**
+**Total: 198 API checks passed.** This includes the 43-check extended admin control suite below.
 
 ## Full-stack browser test
 
@@ -156,12 +157,58 @@ The browser console reported no errors during any checkout step. The server reca
 | Coupon create | `UITEST1129` created and listed |
 | All tabs (orders, products, inventory, customers, reviews, coupons) | Loaded with no console errors |
 | Account navigation | “Admin panel” link visible only for staff roles |
+| Order detail + print actions | Full order modal showed invoice/label buttons |
+| Product create through UI | Created a product with a variant, 7-unit batch and storefront price |
+| Product edit/variant/stock | Updated price, added a variant and received an extra batch |
+| Customer drawer + email | Opened the full profile and queued a one-click email |
+| Content editor | Saved home copy, created/deleted an offer |
+| Content page | Created a page in the admin UI and rendered it at `/bn/info/{slug}` |
 
 Local development admin account: `admin@crosscart.local` / `CrossCart#Admin2026` (local only, see `README.md`).
 
+## Extended admin control build
+
+The extended admin surface was added in `admin_catalog_extra.c`, `admin_customer_extra.c`, `admin_content_extra.c`, `admin_order_extra.c`, `admin_review_extra.c`, `admin_util.c` and `mail.c`:
+
+- order detail for invoice/label printing
+- product create/read/update/archive, variants, batches and stock adjustments
+- customer full profile, profile update and one-click email
+- review product filter and delete
+- storefront settings, offers/banners, pages and FAQs
+- SMTP delivery through libcurl, with outbox/notification fallback
+- public `/content/site` for SSR home copy and active offers
+
+Migration `0004_admin_control.sql` applied cleanly on the local PostgreSQL 18.7 database: banner subtitle/CTA/theme/body columns, banner window index and the `storefront.home` setting.
+
+The extended backend compiles and links with MSVC with zero `/W4` warnings. `backend/tests/admin_control_smoke.mjs` covers all of the new endpoints and passed **43/43** against the live extended API and PostgreSQL.
+
+Covered by the extended suite:
+- admin order detail with items and timeline
+- product create, detail, full update, variant create/update, stock receive/adjust and archive
+- storefront setting read/write
+- offer create/update/delete
+- content page create/update/delete
+- FAQ create/update/delete
+- customer full profile, profile update and email action (queued without SMTP)
+- review list and product filter
+
+The API was rebuilt and started after an initial Application Control block; repeat runs on this host may be blocked again. Docker/Linux remains the reliable path.
+
+## Storefront SSR check
+
+`npm run build` still generated 101 routes after moving home, shop, category, product and info content to server-side data with fallback. Browser smoke checks against the still-running API build confirmed:
+
+- API-backed product cards in shop and home
+- product detail pages
+- cart snapshot for an API product
+- no browser console errors
+- home/shop pages still render when the content API returns 404 (fallback path)
+
+The editable home copy/offers path uses the new `/content/site` endpoint. The API was verified directly; the admin Content editor saved home copy and created/deleted an offer successfully, and a page created through the admin Pages editor rendered at `/{locale}/info/{slug}` with no console errors.
+
 ## Known environment limitation
 
-The host's Application Control policy blocks unsigned locally built executables after they have been used once (`0xC0E90002`). It blocked GCC's `cc1`, LLVM-MinGW Clang, MSYS2 `psql`/`pg_ctl`, and some repeated API binary runs. The signed MSVC compiler remained usable and produced the final binary used for the 155 checks.
+The host's Application Control policy blocks unsigned locally built executables unpredictably (`0xC0E90002`). It blocked GCC's `cc1`, LLVM-MinGW Clang, MSYS2 `psql`/`pg_ctl`, some repeated API binary runs, and initially the extended API build. The signed MSVC compiler remained usable; after a later launch the extended binary ran and completed the 43-check admin control suite. All 198 checks were run against the same PostgreSQL schema, including migration 0004.
 
 For repeatable builds and runs, use Docker Desktop/WSL2 or a Linux host:
 

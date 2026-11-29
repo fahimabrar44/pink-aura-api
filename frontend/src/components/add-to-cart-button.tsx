@@ -6,15 +6,16 @@ import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/components/cart/cart-store";
 import { Button } from "@/components/ui/button";
+import type { Product } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 export function AddToCartButton({
-  productSlug,
+  product,
   quantity = 1,
   compact = false,
   className,
 }: {
-  productSlug: string;
+  product: Product;
   quantity?: number;
   compact?: boolean;
   className?: string;
@@ -33,7 +34,7 @@ export function AddToCartButton({
   }, []);
 
   function handleAdd() {
-    add(productSlug, quantity);
+    add(product, quantity);
     setAdded(true);
 
     if (timeout.current !== null) {

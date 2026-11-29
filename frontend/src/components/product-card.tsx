@@ -109,7 +109,7 @@ export function ProductCard({
               ) : null}
             </div>
           </div>
-          <AddToCartButton productSlug={product.slug} compact />
+          <AddToCartButton product={product} compact />
         </div>
       </div>
     </article>

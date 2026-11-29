@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, Star, X } from "lucide-react";
+import { Check, Loader2, Star, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -19,13 +19,21 @@ const statuses = ["pending", "approved", "rejected", "all"] as const;
 
 export function AdminReviews() {
   const [status, setStatus] = useState<(typeof statuses)[number]>("pending");
+  const [productQuery, setProductQuery] = useState("");
+  const [productFilter, setProductFilter] = useState("");
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
   const [actionError, setActionError] = useState("");
 
+  const params = new URLSearchParams({ status, limit: "50" });
+
+  if (productFilter) {
+    params.set("product", productFilter);
+  }
+
   const { data, loading, error, reload } = useAdminData<
     PaginatedResponse<"reviews", AdminReview>
-  >(`/admin/reviews?status=${status}&limit=50`);
+  >(`/admin/reviews?${params.toString()}`);
 
   const reviews = data?.reviews ?? [];
 
@@ -60,6 +68,26 @@ export function AdminReviews() {
     }
   }
 
+  async function deleteReview(review: AdminReview) {
+    if (!window.confirm(`Delete this review for ${review.product_name}?`)) {
+      return;
+    }
+
+    setBusyId(review.id);
+    setActionError("");
+
+    try {
+      await authorizedRequest(`/admin/reviews/${review.id}`, { method: "DELETE" });
+      await reload();
+    } catch (caught) {
+      setActionError(
+        caught instanceof ApiError ? caught.message : "Could not delete this review.",
+      );
+    } finally {
+      setBusyId("");
+    }
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1">
@@ -81,6 +109,34 @@ export function AdminReviews() {
         <span className="ml-auto self-center text-[11px] text-muted-foreground">
           {data?.total ?? 0} review{data?.total === 1 ? "" : "s"}
         </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={productQuery}
+          onChange={(event) => setProductQuery(event.target.value)}
+          placeholder="Filter by product slug..."
+          className="h-9 w-full max-w-xs rounded-full border border-border/80 bg-background px-3.5 text-[11px] outline-none focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10"
+        />
+        <button
+          type="button"
+          onClick={() => setProductFilter(productQuery.trim())}
+          className="h-9 rounded-full bg-forest px-4 text-[10.5px] font-semibold text-cream"
+        >
+          Apply filter
+        </button>
+        {productFilter ? (
+          <button
+            type="button"
+            onClick={() => {
+              setProductQuery("");
+              setProductFilter("");
+            }}
+            className="h-9 rounded-full border border-border/70 px-4 text-[10.5px] font-semibold text-muted-foreground"
+          >
+            Clear
+          </button>
+        ) : null}
       </div>
 
       {actionError ? <AdminError message={actionError} /> : null}
@@ -189,6 +245,15 @@ export function AdminReviews() {
                       Reject
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void deleteReview(review)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-clay/10 px-3 text-[10px] font-semibold text-clay disabled:opacity-60"
+                  >
+                    <Trash2 className="size-3" />
+                    Delete
+                  </button>
                   <span className="ml-auto text-[9.5px] text-muted-foreground">
                     {new Date(review.created_at).toLocaleDateString("en-GB", {
                       day: "2-digit",

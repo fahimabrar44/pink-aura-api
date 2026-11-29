@@ -5,21 +5,30 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { ProductVisual } from "@/components/product-visual";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import type { StorefrontHomeContent } from "@/lib/api";
 import { getFeaturedProducts, type Locale } from "@/lib/catalog";
+import { getStoreProducts } from "@/lib/catalog-api";
 import { formatNumber, formatPrice, formatRating } from "@/lib/format";
+import { siteCopy } from "@/lib/site-copy";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-export function Hero() {
-  const t = useTranslations("Hero");
-  const trustT = useTranslations("Trust");
-  const locale = useLocale() as Locale;
-  const featured = getFeaturedProducts(1)[0];
+export async function Hero({
+  content,
+}: {
+  content?: StorefrontHomeContent["hero"];
+}) {
+  const t = await getTranslations("Hero");
+  const trustT = await getTranslations("Trust");
+  const locale = (await getLocale()) as Locale;
+  const featured =
+    (await getStoreProducts({ featured: true, limit: 1 }))[0] ??
+    getFeaturedProducts(1)[0];
 
   if (!featured) {
     return null;
@@ -27,6 +36,8 @@ export function Hero() {
 
   const rating = formatRating(featured.rating, locale);
   const reviewCount = formatNumber(featured.reviewCount, locale);
+  const copy = (value: Parameters<typeof siteCopy>[0], fallback: string) =>
+    siteCopy(value, locale, fallback);
 
   return (
     <section className="relative isolate overflow-hidden border-b border-border/60">
@@ -43,13 +54,13 @@ export function Hero() {
         <div className="max-w-xl">
           <p className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-card/75 px-3 py-1.5 text-[10px] font-semibold tracking-[0.04em] text-forest shadow-xs backdrop-blur sm:text-[11px]">
             <span className="size-1.5 shrink-0 rounded-full bg-clay" />
-            {t("eyebrow")}
+            {copy(content?.eyebrow, t("eyebrow"))}
           </p>
 
           <h1 className="mt-4 font-display text-[2.15rem] font-semibold leading-[1.22] tracking-[-0.015em] text-forest-deep sm:text-[2.7rem] md:text-[2.15rem] lg:text-[2.75rem] xl:text-[3.1rem]">
-            <span className="block">{t("titleLine1")}</span>
+            <span className="block">{copy(content?.titleLine1, t("titleLine1"))}</span>
             <span className="relative mt-1 inline-block text-clay">
-              {t("titleLine2")}
+              {copy(content?.titleLine2, t("titleLine2"))}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 260 12"
@@ -68,7 +79,7 @@ export function Hero() {
           </h1>
 
           <p className="mt-5 max-w-lg text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
-            {t("description")}
+            {copy(content?.description, t("description"))}
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -79,7 +90,7 @@ export function Hero() {
                   "h-11 rounded-full bg-forest px-6 text-[13px] font-semibold text-cream shadow-lg shadow-forest/15 hover:bg-forest-deep sm:h-12 sm:px-7",
               })}
             >
-              {t("primaryCta")}
+              {copy(content?.primaryCta, t("primaryCta"))}
               <ArrowRight className="size-4" strokeWidth={2} />
             </Link>
             <Link
@@ -90,7 +101,7 @@ export function Hero() {
                   "h-11 rounded-full border-forest/20 bg-card/60 px-6 text-[13px] font-semibold text-forest-deep hover:bg-forest/5 sm:h-12",
               })}
             >
-              {t("secondaryCta")}
+              {copy(content?.secondaryCta, t("secondaryCta"))}
             </Link>
           </div>
 

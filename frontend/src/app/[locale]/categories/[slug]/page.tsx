@@ -9,11 +9,8 @@ import { NewsletterSection } from "@/components/home/newsletter-section";
 import { PageHero } from "@/components/page-hero";
 import { ProductCard } from "@/components/product-card";
 import { Link } from "@/i18n/navigation";
-import {
-  categories,
-  getCategory,
-  products,
-} from "@/lib/catalog";
+import { getStoreProducts } from "@/lib/catalog-api";
+import { categories, getCategory } from "@/lib/catalog";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -55,8 +52,9 @@ async function CategoryContent({ params }: CategoryPageProps) {
   const categoriesT = await getTranslations("Categories");
   const navT = await getTranslations("Nav");
 
-  const items = products.filter((product) => product.category === category.slug);
-  const suggestions = products
+  const items = await getStoreProducts({ category: category.slug, limit: 100 });
+  const allProducts = await getStoreProducts({ limit: 100 });
+  const suggestions = allProducts
     .filter((product) => product.category !== category.slug)
     .slice(0, 4);
   const Icon = categoryIconMap[category.icon];

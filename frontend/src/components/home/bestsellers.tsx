@@ -1,15 +1,26 @@
 import { ArrowRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { ProductCard } from "@/components/product-card";
 import { SectionHeading } from "@/components/section-heading";
 import { Link } from "@/i18n/navigation";
-import { getFeaturedProducts } from "@/lib/catalog";
+import type { StorefrontHomeContent } from "@/lib/api";
+import { getFeaturedProducts, type Locale } from "@/lib/catalog";
+import { getStoreProducts } from "@/lib/catalog-api";
+import { siteCopy } from "@/lib/site-copy";
 import { container } from "@/lib/styles";
 
-export function Bestsellers() {
-  const t = useTranslations("Products");
-  const featured = getFeaturedProducts(4);
+export async function Bestsellers({
+  content,
+}: {
+  content?: StorefrontHomeContent["bestsellers"];
+}) {
+  const t = await getTranslations("Products");
+  const locale = (await getLocale()) as Locale;
+  const featured = await getStoreProducts({ featured: true, limit: 4 });
+  const products = featured.length > 0 ? featured : getFeaturedProducts(4);
+  const copy = (value: Parameters<typeof siteCopy>[0], fallback: string) =>
+    siteCopy(value, locale, fallback);
 
   return (
     <section
@@ -18,9 +29,9 @@ export function Bestsellers() {
     >
       <div className={container}>
         <SectionHeading
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          description={t("subtitle")}
+          eyebrow={copy(content?.eyebrow, t("eyebrow"))}
+          title={copy(content?.title, t("title"))}
+          description={copy(content?.subtitle, t("subtitle"))}
           action={
             <Link
               href="/shop"
@@ -33,7 +44,7 @@ export function Bestsellers() {
         />
 
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4 md:gap-y-7">
-          {featured.map((product) => (
+          {products.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>

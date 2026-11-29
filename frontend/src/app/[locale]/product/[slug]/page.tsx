@@ -20,12 +20,12 @@ import { SectionHeading } from "@/components/section-heading";
 import { Link } from "@/i18n/navigation";
 import {
   getCategory,
-  getProduct,
   getRelatedProducts,
   products,
   type Locale,
   type Product,
 } from "@/lib/catalog";
+import { getStoreProduct } from "@/lib/catalog-api";
 import { discountPercent, formatPrice, formatRating } from "@/lib/format";
 import { container } from "@/lib/styles";
 
@@ -46,7 +46,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getStoreProduct(slug);
 
   if (!product) {
     return { title: "Product not found" };
@@ -90,7 +90,7 @@ function RatingRow({ product }: { product: Product }) {
 
 async function ProductContent({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getStoreProduct(slug);
 
   if (!product) {
     notFound();
@@ -220,7 +220,7 @@ async function ProductContent({ params }: ProductPageProps) {
               {product.size[locale]}
             </p>
 
-            <ProductPurchase productSlug={product.slug} />
+            <ProductPurchase product={product} />
 
             <div className="mt-7 border-t border-border/70 pt-6">
               <h2 className="font-display text-xl font-semibold text-forest-deep">

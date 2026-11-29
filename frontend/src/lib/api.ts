@@ -151,6 +151,10 @@ export type OrderDetail = OrderSummary & {
     quantity: number;
     unit_price: number;
     line_total: number;
+    sku?: string;
+    variant_id?: string | null;
+    batch_allocations?: unknown[];
+    created_at?: string;
   }>;
   status_history: Array<{
     from_status: string | null;
@@ -334,3 +338,196 @@ export type PaginatedResponse<K extends string, T> = {
   limit: number;
   total: number;
 } & Record<K, T[]>;
+
+export type AdminProductVariant = {
+  id: string;
+  name: string;
+  sku: string;
+  price: number;
+  compare_at_price: number | null;
+  weight_g: number | null;
+  is_active: boolean;
+  stock_available: number;
+  attributes?: Record<string, unknown>;
+};
+
+export type AdminProductBatch = {
+  id: string;
+  variant_id: string;
+  batch_no: string;
+  mfg_date: string | null;
+  expiry_date: string | null;
+  qty_received: number;
+  qty_remaining: number;
+  cost_price: number | null;
+};
+
+export type AdminProductDetail = {
+  id: string;
+  category_id: string;
+  category_slug: string;
+  category_name: string;
+  name: { bn: string; en: string };
+  slug: string;
+  sku_base: string;
+  short_description: { bn: string; en: string };
+  description: { bn: string; en: string };
+  size: { bn: string; en: string };
+  pack_label: string;
+  status: "draft" | "active" | "archived";
+  is_featured: boolean;
+  price: number;
+  compare_at_price: number | null;
+  cost_price: number | null;
+  badge: string | null;
+  tone: string | null;
+  kind: string | null;
+  highlights: { bn?: string[]; en?: string[] };
+  seo_title: string | null;
+  seo_description: string | null;
+  created_at: string;
+  updated_at: string;
+  stock_available: number;
+  variants: AdminProductVariant[];
+  batches: AdminProductBatch[];
+};
+
+export type AdminOrderDetail = OrderDetail & {
+  items_count?: number;
+  customer_name?: string | null;
+  customer_email?: string | null;
+  customer_phone?: string | null;
+  payments?: Array<{
+    id: string;
+    provider: string;
+    provider_txn_id: string | null;
+    amount: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+  }>;
+};
+
+export type AdminCustomerDetail = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  role: ApiUser["role"];
+  status: "active" | "disabled";
+  email_verified_at: string | null;
+  phone_verified_at: string | null;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+  order_count: number;
+  total_spent: number;
+  last_order_at: string | null;
+  review_count: number;
+  addresses: Address[];
+  orders: AdminOrder[];
+  reviews: Array<{
+    id: string;
+    rating: number;
+    title: string | null;
+    body: string;
+    status: string;
+    admin_reply: string | null;
+    created_at: string;
+    product_id: string;
+    product_slug: string;
+    product_name: string;
+  }>;
+};
+
+export type AdminBanner = {
+  id: string;
+  placement: string;
+  title: string;
+  subtitle: string | null;
+  image_url: string | null;
+  link_url: string | null;
+  cta_label: string | null;
+  theme: string;
+  body: string | null;
+  sort_order: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminPage = {
+  id: string;
+  slug: string;
+  title: string;
+  body_md: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  is_published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminFaq = {
+  id: string;
+  category: string;
+  question: string;
+  answer_md: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminContent = {
+  settings: {
+    "storefront.home"?: StorefrontHomeContent;
+    [key: string]: unknown;
+  };
+  pages: AdminPage[];
+  banners: AdminBanner[];
+  faqs: AdminFaq[];
+};
+
+export type LocalizedCopy = {
+  bn?: string;
+  en?: string;
+};
+
+export type StorefrontHomeContent = {
+  hero?: {
+    eyebrow?: LocalizedCopy;
+    titleLine1?: LocalizedCopy;
+    titleLine2?: LocalizedCopy;
+    description?: LocalizedCopy;
+    primaryCta?: LocalizedCopy;
+    secondaryCta?: LocalizedCopy;
+  };
+  bestsellers?: {
+    eyebrow?: LocalizedCopy;
+    title?: LocalizedCopy;
+    subtitle?: LocalizedCopy;
+  };
+  story?: {
+    eyebrow?: LocalizedCopy;
+    title?: LocalizedCopy;
+    description?: LocalizedCopy;
+    cta?: LocalizedCopy;
+  };
+  newsletter?: {
+    eyebrow?: LocalizedCopy;
+    title?: LocalizedCopy;
+    description?: LocalizedCopy;
+  };
+  announcement?: {
+    message?: LocalizedCopy;
+  };
+};
+
+export type SiteContentResponse = {
+  home: StorefrontHomeContent;
+  banners: AdminBanner[];
+};

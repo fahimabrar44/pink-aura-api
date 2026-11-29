@@ -3,6 +3,7 @@
 #include "util/strings.h"
 
 #include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -60,6 +61,62 @@ static int read_env_int(const char *name, int fallback, int min, int max, int *o
     return read_env_int_alias(name, NULL, fallback, min, max, out);
 }
 
+static void load_smtp_config(cc_config *config)
+{
+    char host[256];
+
+    if (read_env_string("SMTP_URL", config->smtp_url, sizeof config->smtp_url, "") != 0) {
+        config->smtp_url[0] = '\0';
+    }
+
+    if (read_env_string("SMTP_USER", config->smtp_username, sizeof config->smtp_username, "") != 0) {
+        config->smtp_username[0] = '\0';
+    }
+
+    if (read_env_string("SMTP_PASS", config->smtp_password, sizeof config->smtp_password, "") != 0) {
+        config->smtp_password[0] = '\0';
+    }
+
+    if (read_env_string(
+            "MAIL_FROM",
+            config->mail_from,
+            sizeof config->mail_from,
+            "Cross Cart <no-reply@crosscart.local>"
+        )
+        != 0) {
+        (void)cc_strlcpy(config->mail_from, "Cross Cart <no-reply@crosscart.local>", sizeof config->mail_from);
+    }
+
+    if (config->smtp_url[0] != '\0') {
+        return;
+    }
+
+    if (read_env_string("SMTP_HOST", host, sizeof host, "") != 0) {
+        host[0] = '\0';
+    }
+
+    if (host[0] == '\0') {
+        return;
+    }
+
+    if (strncmp(host, "smtp://", 7) == 0 || strncmp(host, "smtps://", 8) == 0) {
+        (void)cc_strlcpy(config->smtp_url, host, sizeof config->smtp_url);
+        return;
+    }
+
+    char port[16];
+    (void)read_env_string("SMTP_PORT", port, sizeof port, "587");
+    const char *scheme = strcmp(port, "465") == 0 ? "smtps" : "smtp";
+    (void)snprintf(
+        config->smtp_url,
+        sizeof config->smtp_url,
+        "%s://%s:%s",
+        scheme,
+        host,
+        port
+    );
+}
+
 int cc_config_load(cc_config *config)
 {
     if (config == NULL) {
@@ -103,6 +160,7 @@ int cc_config_load(cc_config *config)
     }
 
     config->cookie_secure = strcmp(config->environment, "production") == 0 ? 1 : 0;
+    load_smtp_config(config);
 
     return 0;
 }

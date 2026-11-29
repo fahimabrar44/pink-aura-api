@@ -23,7 +23,8 @@ export type AdminSectionId =
   | "inventory"
   | "customers"
   | "reviews"
-  | "coupons";
+  | "coupons"
+  | "content";
 
 export function useAdminData<T>(path: string) {
   const [data, setData] = useState<T | null>(null);

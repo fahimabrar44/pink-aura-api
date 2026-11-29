@@ -6,7 +6,8 @@ import { Suspense } from "react";
 
 import { ProductCard } from "@/components/product-card";
 import { Link } from "@/i18n/navigation";
-import { categories, products, type Locale } from "@/lib/catalog";
+import { getStoreProducts } from "@/lib/catalog-api";
+import { categories, type Locale } from "@/lib/catalog";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -87,27 +88,10 @@ async function ShopContent({
     (category) => category.slug === categoryParam,
   );
 
-  const filtered = products.filter((product) => {
-    if (activeCategory && product.category !== activeCategory.slug) {
-      return false;
-    }
-
-    if (!query) {
-      return true;
-    }
-
-    const needle = query.toLowerCase();
-    const haystack = [
-      product.name.bn,
-      product.name.en,
-      product.shortDescription.bn,
-      product.shortDescription.en,
-      product.packLabel,
-    ]
-      .join(" ")
-      .toLowerCase();
-
-    return haystack.includes(needle);
+  const filtered = await getStoreProducts({
+    q: query,
+    category: activeCategory?.slug,
+    limit: 100,
   });
 
   return (

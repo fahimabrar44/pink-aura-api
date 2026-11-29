@@ -22,7 +22,7 @@ const navItems = [
   { key: "contact", href: "/contact" },
 ] as const;
 
-export function SiteHeader() {
+export function SiteHeader({ announcement }: { announcement?: string }) {
   const t = useTranslations("Header");
   const navT = useTranslations("Nav");
   const categoryT = useTranslations("Categories");
@@ -75,7 +75,7 @@ export function SiteHeader() {
           )}
         >
           <p className="truncate text-[10px] font-medium tracking-[0.02em] text-cream/80 sm:text-[11px]">
-            {announcementT("message")}
+            {announcement?.trim() || announcementT("message")}
           </p>
         </div>
       </div>

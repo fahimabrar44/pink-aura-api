@@ -8,9 +8,10 @@ import { useCart } from "@/components/cart/cart-store";
 import { QuantityStepper } from "@/components/quantity-stepper";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
+import type { Product } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-export function ProductPurchase({ productSlug }: { productSlug: string }) {
+export function ProductPurchase({ product }: { product: Product }) {
   const t = useTranslations("Product");
   const { add } = useCart();
   const router = useRouter();
@@ -27,7 +28,7 @@ export function ProductPurchase({ productSlug }: { productSlug: string }) {
   }, []);
 
   function handleAdd() {
-    add(productSlug, quantity);
+    add(product, quantity);
     setAdded(true);
 
     if (timeout.current !== null) {
@@ -38,7 +39,7 @@ export function ProductPurchase({ productSlug }: { productSlug: string }) {
   }
 
   function handleBuyNow() {
-    add(productSlug, quantity);
+    add(product, quantity);
     router.push("/cart");
   }
 

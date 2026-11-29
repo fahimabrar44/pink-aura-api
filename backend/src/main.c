@@ -1,6 +1,7 @@
 #include "app.h"
 #include "util/log.h"
 
+#include <curl/curl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,6 +32,11 @@ static void wait_for_shutdown(void)
 int main(void)
 {
     cc_config config;
+
+    if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
+        (void)fprintf(stderr, "crosscart-api: could not initialise libcurl\n");
+        return 1;
+    }
 
     if (cc_config_load(&config) != 0) {
         (void)fprintf(stderr, "crosscart-api: invalid environment configuration\n");
@@ -78,6 +84,7 @@ int main(void)
     cc_log_info("shutdown requested");
     cc_app_stop(&app);
     cc_log_info("crosscart-api stopped");
+    curl_global_cleanup();
 
     return 0;
 }

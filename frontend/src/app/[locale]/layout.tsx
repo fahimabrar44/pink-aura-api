@@ -13,7 +13,11 @@ import { getTranslations } from "next-intl/server";
 import { AuthBootstrap } from "@/components/auth/auth-bootstrap";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SiteOffers } from "@/components/site-offers";
 import { routing } from "@/i18n/routing";
+import type { Locale } from "@/lib/catalog";
+import { getSiteContent } from "@/lib/site";
+import { siteCopy } from "@/lib/site-copy";
 
 import "../globals.css";
 
@@ -87,6 +91,13 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
     notFound();
   }
 
+  const site = await getSiteContent();
+  const announcement = siteCopy(
+    site.home.announcement?.message,
+    locale as Locale,
+    "",
+  );
+
   return (
     <html
       lang={locale}
@@ -101,7 +112,8 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
           >
             Skip to content
           </a>
-          <SiteHeader />
+          <SiteHeader announcement={announcement} />
+          <SiteOffers banners={site.banners} />
           <main id="main-content" className="flex-1">
             {children}
           </main>

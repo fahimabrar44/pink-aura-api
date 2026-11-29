@@ -10,17 +10,25 @@ import { useLocale, useTranslations } from "next-intl";
 import { ProductVisual } from "@/components/product-visual";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import type { StorefrontHomeContent } from "@/lib/api";
 import { getProduct, type Locale } from "@/lib/catalog";
 import { formatNumber } from "@/lib/format";
+import { siteCopy } from "@/lib/site-copy";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-export function StorySection() {
+export function StorySection({
+  content,
+}: {
+  content?: StorefrontHomeContent["story"];
+}) {
   const t = useTranslations("Story");
   const trustT = useTranslations("Trust");
   const locale = useLocale() as Locale;
   const supplement = getProduct("vitamin-d3-k2");
   const serum = getProduct("hyaluronic-glow-serum");
+  const copy = (value: Parameters<typeof siteCopy>[0], fallback: string) =>
+    siteCopy(value, locale, fallback);
 
   if (!supplement || !serum) {
     return null;
@@ -100,13 +108,13 @@ export function StorySection() {
         <div className="order-1 md:order-2">
           <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-clay sm:text-[10px]">
             <span className="h-px w-5 bg-clay/60" />
-            {t("eyebrow")}
+            {copy(content?.eyebrow, t("eyebrow"))}
           </p>
           <h2 className="mt-2.5 max-w-lg font-display text-[1.8rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.15rem] lg:text-[2.5rem]">
-            {t("title")}
+            {copy(content?.title, t("title"))}
           </h2>
           <p className="mt-3 max-w-xl text-[13px] leading-6 text-muted-foreground sm:text-sm sm:leading-7">
-            {t("description")}
+            {copy(content?.description, t("description"))}
           </p>
 
           <ul className="mt-6 space-y-4 sm:mt-7">
@@ -134,7 +142,7 @@ export function StorySection() {
                 "mt-7 h-11 rounded-full bg-forest px-6 text-[13px] font-semibold text-cream hover:bg-forest-deep",
             })}
           >
-            {t("cta")}
+            {copy(content?.cta, t("cta"))}
             <ArrowRight className="size-4" strokeWidth={2} />
           </Link>
         </div>

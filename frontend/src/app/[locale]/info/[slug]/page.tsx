@@ -15,7 +15,8 @@ import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/lib/catalog";
-import { infoContent } from "@/lib/site-content";
+import { getContentPage } from "@/lib/site";
+import { infoContent, type InfoPageContent, type InfoSection } from "@/lib/site-content";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,96 @@ function isInfoSlug(value: string): value is InfoSlug {
   return value in infoSlugs;
 }
 
+function markdownToSections(markdown: string, pageTitle: string): InfoSection[] {
+  const sections: InfoSection[] = [];
+  let heading = "Details";
+  let paragraphs: string[] = [];
+  let bullets: string[] = [];
+
+  function flush() {
+    if (paragraphs.length === 0 && bullets.length === 0) {
+      return;
+    }
+
+    sections.push({
+      heading: { bn: heading, en: heading },
+      ...(paragraphs.length > 0
+        ? { paragraphs: paragraphs.map((text) => ({ bn: text, en: text })) }
+        : {}),
+      ...(bullets.length > 0
+        ? { bullets: bullets.map((text) => ({ bn: text, en: text })) }
+        : {}),
+    });
+    paragraphs = [];
+    bullets = [];
+  }
+
+  for (const rawLine of markdown.split(/\r?\n/)) {
+    const line = rawLine.trim();
+
+    if (!line) {
+      flush();
+      continue;
+    }
+
+    if (line.startsWith("# ")) {
+      const title = line.slice(2).trim();
+      if (title && title.toLowerCase() !== pageTitle.toLowerCase()) {
+        flush();
+        heading = title;
+      }
+      continue;
+    }
+
+    if (line.startsWith("## ") || line.startsWith("### ")) {
+      flush();
+      heading = line.replace(/^#{2,3}\s+/, "").trim() || "Details";
+      continue;
+    }
+
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      bullets.push(line.slice(2).trim());
+      continue;
+    }
+
+    paragraphs.push(line);
+  }
+
+  flush();
+  return sections;
+}
+
+function pageToInfoContent(page: {
+  title: string;
+  body_md: string;
+  seo_description: string | null;
+  published_at: string | null;
+}): InfoPageContent {
+  const sections = markdownToSections(page.body_md, page.title);
+  const intro =
+    page.seo_description ||
+    sections.flatMap((section) => section.paragraphs ?? [])[0]?.en ||
+    page.title;
+  const updated = page.published_at
+    ? new Date(page.published_at).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : new Date().toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+
+  return {
+    title: { bn: page.title, en: page.title },
+    intro: { bn: intro, en: intro },
+    updated: { bn: `আপডেট ${updated}`, en: `Updated ${updated}` },
+    sections,
+  };
+}
+
 type InfoPageProps = {
   params: Promise<{ locale: string; slug: string }>;
 };
@@ -55,7 +146,16 @@ export async function generateMetadata({
   const { slug } = await params;
 
   if (!isInfoSlug(slug)) {
-    return { title: "Information" };
+    const page = await getContentPage(slug);
+
+    if (!page) {
+      return { title: "Information" };
+    }
+
+    return {
+      title: page.seo_title ?? page.title,
+      description: page.seo_description ?? undefined,
+    };
   }
 
   const locale = (await getLocale()) as Locale;
@@ -82,16 +182,18 @@ function InfoSkeleton() {
 
 async function InfoContent({ params }: InfoPageProps) {
   const { slug } = await params;
+  const localContent = isInfoSlug(slug) ? infoContent[slug] : null;
+  const apiPage = localContent ? null : await getContentPage(slug);
 
-  if (!isInfoSlug(slug)) {
+  if (!localContent && !apiPage) {
     notFound();
   }
 
+  const content = localContent ?? pageToInfoContent(apiPage!);
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("Info");
   const navT = await getTranslations("Nav");
   const footerT = await getTranslations("Footer");
-  const content = infoContent[slug];
   const otherPages = infoOrder.filter((item) => item !== slug);
 
   return (
@@ -136,18 +238,18 @@ async function InfoContent({ params }: InfoPageProps) {
 
             {content.sections.length > 0 ? (
               <div className="mt-6 space-y-6">
-                {content.sections.map((section) => (
+                {content.sections.map((section, sectionIndex) => (
                   <section
-                    key={section.heading.bn}
+                    key={`${section.heading.bn}-${sectionIndex}`}
                     className="rounded-[1.4rem] border border-border/70 bg-card p-5 shadow-xs sm:p-6"
                   >
                     <h2 className="font-display text-xl font-semibold text-forest-deep">
                       {section.heading[locale]}
                     </h2>
 
-                    {section.paragraphs?.map((paragraph) => (
+                    {section.paragraphs?.map((paragraph, paragraphIndex) => (
                       <p
-                        key={paragraph.bn}
+                        key={`${paragraph.bn}-${paragraphIndex}`}
                         className="mt-2.5 text-[12.5px] leading-6 text-muted-foreground"
                       >
                         {paragraph[locale]}
@@ -156,9 +258,9 @@ async function InfoContent({ params }: InfoPageProps) {
 
                     {section.bullets && section.bullets.length > 0 ? (
                       <ul className="mt-3 space-y-2">
-                        {section.bullets.map((bullet) => (
+                        {section.bullets.map((bullet, bulletIndex) => (
                           <li
-                            key={bullet.bn}
+                            key={`${bullet.bn}-${bulletIndex}`}
                             className="flex items-start gap-2.5 text-[12.5px] leading-5 text-muted-foreground"
                           >
                             <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-clay" />

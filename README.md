@@ -14,9 +14,9 @@ This repository contains the product requirements and the Phase 0 application sc
 
 Phase 0-4 customer experience and admin core are implemented. The storefront is fully navigable in both locales: home, shop, all 10 product pages, category index and category pages, brand story, contact, cart, complete COD checkout, FAQ/shipping/returns/privacy/terms, branded 404, and a customer account area. The account area includes register/login (email **or** phone), profile editing, saved addresses, order history and order detail screens wired to the API.
 
-The C backend now covers the full customer API plus the admin core: auth and recovery, catalog, cart, checkout validation, COD order placement with FEFO stock reservation, cancellation/restock, order history, wishlist, verified reviews, content, newsletter/contact, and admin dashboard/order/product/customer/inventory/review/coupon endpoints. See `backend/openapi.yaml` and the API table below.
+The C backend now covers the full customer API plus the complete store-control admin API: auth and recovery, catalog, cart, checkout validation, COD order placement with FEFO stock reservation, cancellation/restock, order history, wishlist, verified reviews, content, newsletter/contact, and admin dashboard/order/product/variant/inventory/customer/email/review/coupon/content endpoints. See `backend/openapi.yaml` and the API table below.
 
-The API is built and exercised locally on Windows. The Docker image has not been run in this workspace. The storefront still reads the curated demo catalogue in `frontend/src/lib/catalog.ts`; the cart is local-first, and checkout mirrors it into the C cart API before validating stock, delivery, coupons and placing a COD order. Online payment gateways, email/SMS delivery and Cloudinary uploads are external integrations still to come. The staff admin panel is implemented at `/[locale]/admin`.
+The API is built and exercised locally on Windows. The Docker image has not been run in this workspace. The storefront uses the API-backed catalogue/content when `API_INTERNAL_URL` is available and falls back to the curated demo catalogue and built-in bilingual copy otherwise; the cart is local-first, and checkout mirrors it into the C cart API before validating stock, delivery, coupons and placing a COD order. Online payment gateways and Cloudinary uploads remain external integrations; email sends through SMTP when configured and is otherwise queued. The complete staff admin panel is implemented at `/[locale]/admin`.
 
 ## Storefront routes
 
@@ -32,7 +32,7 @@ The API is built and exercised locally on Windows. The Docker image has not been
 | `/[locale]/info/[slug]` | FAQ, shipping, returns, privacy, terms |
 | `/[locale]/cart` | Local-first cart, synced to the API at checkout |
 | `/[locale]/checkout` | Complete COD checkout with saved/new address, coupon, review and order confirmation |
-| `/[locale]/admin` | Staff-only admin panel (dashboard, orders, products, inventory, customers, reviews, coupons) |
+| `/[locale]/admin` | Complete staff control room: orders/print, products, variants, inventory, customers, email, reviews, coupons, content/offers/pages/FAQs |
 | `/[locale]/auth/login` | Login with email or phone |
 | `/[locale]/auth/register` | Register with email or phone |
 | `/[locale]/auth/forgot-password` | Password reset guidance and support contact |
@@ -71,6 +71,17 @@ Staff can open:
 
 The panel reads the role from the API on every request. Allowed roles are `support`, `catalog_manager`, `admin` and `super_admin`. A customer account sees “No admin access” and can switch accounts.
 
+What staff can do:
+
+- **Orders:** view the full order, customer, address, items, totals and timeline; print an A4 invoice or a COD shipping label; advance/cancel/return/refund statuses.
+- **Products:** create, edit, archive; edit bilingual copy, pricing, SEO, badges, highlights; create/deactivate variants; receive stock and adjust batches.
+- **Inventory:** receive a batch, adjust quantities with a movement record, edit expiry dates, remove unused batches.
+- **Customers:** open the full profile with saved addresses, orders and reviews; edit contact details, status and role; send a one-click email.
+- **Reviews:** filter by product/status, approve/reject with an optional public reply, or delete.
+- **Content:** edit the home announcement, hero, bestsellers, story and newsletter copy; create offers for any page (`home`, `shop`, `product`, `category`, `cart`, `checkout`, `account` or `all`); create/edit/delete pages and FAQs.
+
+Email is sent directly when `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS` (or `SMTP_URL`) are configured. Without SMTP it is queued in `outbox_events`, stored as an in-app notification, and the panel reports that delivery is queued.
+
 Local development account created in this workspace:
 
 | Field | Value |
@@ -94,6 +105,24 @@ Get-Content backend\scripts\promote-admin.sql | `
 ```
 
 After promotion, sign out and sign in again (or refresh) and the “Admin panel” link appears in the account navigation.
+
+## SSR, products and editable content
+
+The storefront now renders product, shop, category, product-detail and home content on the server:
+
+- Product listing/detail pages read the C catalog API when `API_INTERNAL_URL` is set, so products created or archived in the admin panel appear or disappear without a frontend rebuild. The curated local catalogue remains a build-time/runtime fallback.
+- Home hero, bestsellers, story, newsletter and announcement copy come from the `storefront.home` setting. Metadata is generated from the same hero copy.
+- Offers/banners are fetched server-side and rendered in the shared layout for the matching page placement.
+- Admin-created pages are available at `/[locale]/info/{slug}` with their own title/SEO description.
+- The cart stores a product snapshot so an API-created product can be added to the cart and checked out even though it is not part of the local demo catalogue.
+
+Required for server-side data:
+
+```bash
+API_INTERNAL_URL=http://127.0.0.1:8080/api/v1
+```
+
+In Docker Compose this is already set to `http://backend:8080/api/v1`. If the API is unavailable, pages fall back to the curated catalogue and built-in bilingual copy, so builds never fail because of a missing API.
 
 
 ## Stack
@@ -195,6 +224,7 @@ Create a database and apply all migrations in order:
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0001_init.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0002_auth_catalog.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0003_commerce_content.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0004_admin_control.sql
 ```
 
 ## API conventions
@@ -288,28 +318,34 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0003_commerce_cont
 | PATCH | `/admin/reviews/{id}` | Approve/reject and update aggregates |
 | GET/POST | `/admin/coupons` | Coupon list/create |
 
-The backend source is the source of truth while the API is being finalized; see `backend/openapi.yaml`.
+The backend source is the source of truth while the API is being finalized; see `backend/openapi.yaml` and the extended admin surface in `backend/ADMIN_API.md`.
 
 
 ## Verification
 
 - **Frontend:** `npm run lint`, `npm run typecheck` and `npm run build` pass; 101 routes are generated.
 - **Backend compile:** built successfully with GCC 16.2 (MSYS2 UCRT64) and Clang 23.1.6, and the complete API (including cart, commerce, recovery, content, engagement and admin modules) was compiled and linked with MSVC using `backend/build-msvc.cmd`.
-- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql` and `0003_commerce_content.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, banners).
-- **API smoke:** **155 checks passed** across three suites:
+- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql`, `0003_commerce_content.sql` and `0004_admin_control.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, banners).
+- **API smoke:** **198 checks passed** across four suites:
   - `api_smoke.mjs` — 89 checks: health, catalog, content, auth/recovery, guest cart, merge, checkout, coupon, COD order/idempotency/cancel, wishlist, reviews, payments, admin 403, newsletter, contact, CORS, logout.
   - `full_api_smoke.mjs` — 45 checks: commerce totals, stock decrement/restore, order detail/history, review and content flows.
   - `admin_flow_smoke.mjs` — 21 checks: delivered order transitions, verified review moderation, admin coupon create/list.
+  - `admin_control_smoke.mjs` — 43 checks: order detail, product CRUD/variants, inventory receive/adjust, customer profile/update/email, review product filter, storefront settings, offers, pages and FAQs.
 - **Full-stack browser E2E:** the Next.js dev proxy routed `/api/v1/*` to the live C API. Login, account overview with real address/order data, profile save, address create, and session restoration after reload were verified in the browser with no console errors.
 - **Checkout E2E:** guest checkout (new address, `UITEST1129` coupon, outside-Dhaka delivery), signed-in checkout with a saved address, server totals, COD order placement and the success-to-order-detail link were exercised in the browser with no console errors. Orders `CC-261129-0041`, `-0042` and `-0043` were created.
 - **Admin panel E2E:** customer access is rejected; staff sign-in opens the dashboard; order `pending → confirmed`, product price/status save, coupon creation and every admin tab were exercised in the browser with no console errors.
-- **Environment limit:** this Windows host has an Application Control policy that blocks unsigned compiler binaries and locally built executables after first use (`0xC0E90002`). The signed MSVC toolchain remains usable and produced the final verified binary. Use Docker/Linux for deployment builds; the policy does not affect the Docker/Nginx path.
+- **Storefront SSR E2E:** home, shop, category, product detail and cart were re-checked after moving them to the API-backed SSR catalogue; API products appeared, an API product was added to the cart, and pages had no browser console errors.
+- **Extended admin control:** order detail/invoice/label, product/variant/inventory CRUD, customer profile/email, review filters/delete, offers/pages/FAQs and home-copy editing are implemented and live-tested by `admin_control_smoke.mjs` (43 checks).
+- **Environment limit:** this Windows host has an Application Control policy that blocks unsigned compiler binaries and locally built executables unpredictably (`0xC0E90002`). The extended API was built, linked, started and tested after a successful launch, but repeat builds/runs on this host may be blocked. Use Docker/Linux for reliable builds; the policy does not affect the Docker/Nginx path.
 - Full details: [`VERIFICATION.md`](./VERIFICATION.md).
 
 Run the API smoke test yourself while the API is up:
 
 ```bash
 API_BASE_URL=http://127.0.0.1:8080/api/v1 node backend/tests/api_smoke.mjs
+ADMIN_EMAIL=admin@crosscart.local ADMIN_PASSWORD='CrossCart#Admin2026' \
+  API_BASE_URL=http://127.0.0.1:8080/api/v1 \
+  node backend/tests/admin_control_smoke.mjs
 ```
 
 ## Environment
@@ -321,7 +357,7 @@ Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.
 - `JWT_SECRET` — 32+ random bytes (auth phase)
 - `CLOUDINARY_*` — media uploads (catalog phase)
 - `BKASH_*`, `NAGAD_*`, `SSLCOMMERZ_*` — online payment gateways (feature-flagged)
-- `SMTP_*`, `SMS_*` — notifications
+- `SMTP_*`, `SMS_*` — notifications (email is sent when SMTP is configured; otherwise queued in the outbox)
 
 ## Roadmap
 
@@ -329,11 +365,11 @@ Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.
 |---|---|
 | 0 (done) | Repo, API skeleton, health/meta, database schema, Compose, storefront, bilingual switch, design system |
 | 1 (done) | Auth (email/phone), recovery tokens, accounts, profile, addresses, order history, RBAC and the staff admin login/gate; SMTP/SMS delivery remains external |
-| 2 (API done) | Category/product pages and catalog API completed; seed catalogue in database; admin product price/status/featured editing is live; Cloudinary uploads remain external; storefront still reads the demo catalogue |
+| 2 (done) | Category/product pages and catalog API; admin product/variant CRUD and storefront API-backed SSR catalogue; Cloudinary uploads remain external |
 | 3 (done) | Guest/user cart, cart merge, checkout validation, COD order placement, FEFO stock reservation/restock, order cancel, admin order status and the complete COD checkout UI |
-| 4 (done) | Wishlist, verified reviews with moderation, coupon validation/admin, batches/expiry views |
-| 5 | bKash/Nagad/SSLCommerz gateway integration, webhooks, email/SMS notifications |
-| 6 | Reports, CMS, settings, full audit log, remaining admin UI polish |
+| 4 (done) | Wishlist, verified reviews with moderation/delete, coupon validation/admin, batches/expiry and full inventory control |
+| 5 (partial) | bKash/Nagad/SSLCommerz gateway integration and webhooks remain external; email sending works through SMTP when configured, otherwise queued |
+| 6 (partial) | Pages/offers/FAQs/home-copy editing is live; reports, settings UI and full audit-log viewer remain |
 | 7 | Hardening, load/security testing, production deploy |
 
 See `REQUIREMENTS.md` for the complete 16-week plan and acceptance criteria.

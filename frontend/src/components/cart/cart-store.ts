@@ -10,6 +10,12 @@ const MAX_QUANTITY = 20;
 export type CartLine = {
   slug: string;
   quantity: number;
+  /**
+   * A snapshot keeps API-created products in the cart even when they are not
+   * part of the curated local catalogue. Older carts without a snapshot fall
+   * back to the local catalogue on hydration.
+   */
+  product?: Product;
 };
 
 export type DetailedCartLine = {
@@ -37,6 +43,26 @@ function clampQuantity(value: number): number {
   return Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(value)));
 }
 
+function parseSnapshot(value: unknown): Product | undefined {
+  if (value === null || typeof value !== "object") {
+    return undefined;
+  }
+
+  const candidate = value as Partial<Product>;
+
+  if (
+    typeof candidate.slug !== "string" ||
+    typeof candidate.price !== "number" ||
+    !candidate.name ||
+    typeof candidate.name.bn !== "string" ||
+    typeof candidate.name.en !== "string"
+  ) {
+    return undefined;
+  }
+
+  return candidate as Product;
+}
+
 function parseLines(raw: string | null): CartLine[] {
   if (!raw) {
     return [];
@@ -49,7 +75,7 @@ function parseLines(raw: string | null): CartLine[] {
       return [];
     }
 
-    const merged = new Map<string, number>();
+    const merged = new Map<string, CartLine>();
 
     for (const entry of parsed) {
       if (
@@ -63,19 +89,24 @@ function parseLines(raw: string | null): CartLine[] {
 
       const { slug, quantity } = entry as { slug: unknown; quantity: unknown };
 
-      if (
-        typeof slug !== "string" ||
-        typeof quantity !== "number" ||
-        !getProduct(slug)
-      ) {
+      if (typeof slug !== "string" || typeof quantity !== "number") {
         continue;
       }
 
-      const next = clampQuantity((merged.get(slug) ?? 0) + quantity);
-      merged.set(slug, next);
+      const product =
+        parseSnapshot((entry as { product?: unknown }).product) ??
+        getProduct(slug);
+
+      if (!product) {
+        continue;
+      }
+
+      const existing = merged.get(slug);
+      const next = clampQuantity((existing?.quantity ?? 0) + quantity);
+      merged.set(slug, { slug, quantity: next, product });
     }
 
-    return Array.from(merged, ([slug, quantity]) => ({ slug, quantity }));
+    return Array.from(merged.values());
   } catch {
     return [];
   }
@@ -149,13 +180,17 @@ const subscribeHydration = () => () => {};
 const getHydratedSnapshot = () => true;
 const getServerHydratedSnapshot = () => false;
 
-export function addToCart(slug: string, quantity = 1) {
+export function addToCart(productOrSlug: Product | string, quantity = 1) {
   ensureLoaded();
 
-  if (!getProduct(slug)) {
+  const product =
+    typeof productOrSlug === "string" ? getProduct(productOrSlug) : productOrSlug;
+
+  if (!product) {
     return;
   }
 
+  const slug = product.slug;
   const amount = clampQuantity(quantity);
   const existing = lines.find((line) => line.slug === slug);
 
@@ -163,14 +198,18 @@ export function addToCart(slug: string, quantity = 1) {
     update(
       lines.map((line) =>
         line.slug === slug
-          ? { ...line, quantity: clampQuantity(line.quantity + amount) }
+          ? {
+              ...line,
+              quantity: clampQuantity(line.quantity + amount),
+              product,
+            }
           : line,
       ),
     );
     return;
   }
 
-  update([...lines, { slug, quantity: amount }]);
+  update([...lines, { slug, quantity: amount, product }]);
 }
 
 export function removeFromCart(slug: string) {
@@ -213,7 +252,7 @@ export function useCart() {
   const detailedLines = useMemo(
     () =>
       cartLines.flatMap((line) => {
-        const product = getProduct(line.slug);
+        const product = line.product ?? getProduct(line.slug);
         return product ? [{ product, quantity: line.quantity }] : [];
       }),
     [cartLines],

@@ -12,6 +12,10 @@ typedef struct cc_config {
     int access_token_ttl_seconds;
     int refresh_token_ttl_seconds;
     int cookie_secure;
+    char smtp_url[512];
+    char smtp_username[256];
+    char smtp_password[256];
+    char mail_from[256];
 } cc_config;
 
 /*
