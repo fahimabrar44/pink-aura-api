@@ -48,7 +48,7 @@ export async function Hero({
       <div
         className={cn(
           container,
-          "grid gap-10 py-8 sm:py-10 md:grid-cols-[1.05fr_0.95fr] md:items-center md:gap-8 md:py-11 lg:gap-14 lg:py-12 xl:py-14",
+          "grid gap-6 py-5 sm:py-7 md:grid-cols-[1.05fr_0.95fr] md:items-center md:gap-6 md:py-7 lg:gap-9 lg:py-8 xl:py-9",
         )}
       >
         <div className="max-w-xl">
@@ -57,7 +57,7 @@ export async function Hero({
             {copy(content?.eyebrow, t("eyebrow"))}
           </p>
 
-          <h1 className="mt-4 font-display text-[2.15rem] font-semibold leading-[1.22] tracking-[-0.015em] text-forest-deep sm:text-[2.7rem] md:text-[2.15rem] lg:text-[2.75rem] xl:text-[3.1rem]">
+          <h1 className="mt-3 font-display text-[1.95rem] font-semibold leading-[1.18] tracking-[-0.015em] text-forest-deep sm:text-[2.4rem] md:text-[2rem] lg:text-[2.45rem] xl:text-[2.7rem]">
             <span className="block">{copy(content?.titleLine1, t("titleLine1"))}</span>
             <span className="relative mt-1 inline-block text-clay">
               {copy(content?.titleLine2, t("titleLine2"))}
@@ -78,16 +78,16 @@ export async function Hero({
             </span>
           </h1>
 
-          <p className="mt-5 max-w-lg text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
+          <p className="mt-3.5 max-w-lg text-[13.5px] leading-6 text-muted-foreground sm:text-[14px] sm:leading-6">
             {copy(content?.description, t("description"))}
           </p>
 
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
             <Link
               href="/shop"
               className={buttonVariants({
                 className:
-                  "h-11 rounded-full bg-forest px-6 text-[13px] font-semibold text-cream shadow-lg shadow-forest/15 hover:bg-forest-deep sm:h-12 sm:px-7",
+                  "h-11 rounded-full bg-forest px-6 text-[13px] font-semibold text-cream shadow-lg shadow-forest/15 hover:bg-forest-deep sm:px-6",
               })}
             >
               {copy(content?.primaryCta, t("primaryCta"))}
@@ -98,14 +98,14 @@ export async function Hero({
               className={buttonVariants({
                 variant: "outline",
                 className:
-                  "h-11 rounded-full border-forest/20 bg-card/60 px-6 text-[13px] font-semibold text-forest-deep hover:bg-forest/5 sm:h-12",
+                  "h-11 rounded-full border-forest/20 bg-card/60 px-6 text-[13px] font-semibold text-forest-deep hover:bg-forest/5",
               })}
             >
               {copy(content?.secondaryCta, t("secondaryCta"))}
             </Link>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex items-center gap-0.5 text-gold">
               {Array.from({ length: 5 }).map((_, index) => (
                 <Star key={index} className="size-3.5 fill-gold" />
@@ -122,11 +122,11 @@ export async function Hero({
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[22rem] pb-2 sm:max-w-[24rem] md:max-w-[21rem] md:pb-0 xl:max-w-[23rem]">
+        <div className="relative mx-auto w-full max-w-[16.5rem] sm:max-w-[18rem] md:max-w-[17rem] xl:max-w-[18.5rem]">
           <div className="absolute inset-x-5 top-7 -bottom-3 -z-10 rounded-[2.6rem] bg-forest/10" />
 
-          <div className="relative overflow-hidden rounded-[2.2rem] bg-forest-deep p-3.5 shadow-[0_32px_70px_-40px_rgba(27,61,46,0.8)] sm:rounded-[2.4rem] sm:p-4">
-            <div className="flex items-center justify-between gap-3 px-1 pb-2.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-cream/60">
+          <div className="relative overflow-hidden rounded-[2.2rem] bg-forest-deep p-3 shadow-[0_32px_70px_-40px_rgba(27,61,46,0.8)] sm:rounded-[2.4rem] sm:p-3.5">
+            <div className="flex items-center justify-between gap-3 px-1 pb-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-cream/60">
               <span className="flex min-w-0 items-center gap-1.5 truncate">
                 <Sparkles className="size-3 shrink-0 text-gold" />
                 {t("featuredLabel")}
@@ -154,7 +154,7 @@ export async function Hero({
               </span>
             </Link>
 
-            <div className="flex items-end justify-between gap-4 px-1.5 pb-1 pt-4">
+            <div className="flex items-end justify-between gap-4 px-1.5 pb-1 pt-3">
               <div className="min-w-0">
                 <Link
                   href={`/product/${featured.slug}`}
@@ -180,7 +180,7 @@ export async function Hero({
 
             <Link
               href={`/product/${featured.slug}`}
-              className="mt-3 flex h-10 items-center justify-center gap-1.5 rounded-full border border-cream/15 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/75 transition-colors hover:bg-cream hover:text-forest"
+              className="mt-2 flex h-9 items-center justify-center gap-1.5 rounded-full border border-cream/15 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/75 transition-colors hover:bg-cream hover:text-forest"
             >
               {t("featuredCta")}
               <ArrowUpRight className="size-3.5" strokeWidth={2} />
