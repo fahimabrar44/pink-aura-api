@@ -1,6 +1,10 @@
 build/
-out/
-.git/
-.gitignore
-*.log
-*.dump
+build-*/
+cmake-build-*/
+*.o
+*.obj
+*.exe
+*.lib
+*.exp
+*.pdb
+tests/
