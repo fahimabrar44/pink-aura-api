@@ -69,7 +69,7 @@ export function AddressesView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.4rem] border border-border/70 bg-card p-4 shadow-xs sm:p-5">
+      <div className="flex flex-col gap-3 rounded-[1.4rem] border border-border/70 bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <h2 className="font-display text-xl font-semibold text-forest-deep">
             {t("addressesTitle")}
@@ -81,7 +81,7 @@ export function AddressesView() {
         <button
           type="button"
           onClick={() => setEditor("new")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-forest px-4 text-[11px] font-semibold text-cream transition-colors hover:bg-forest-deep"
+          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-forest px-4 text-[11px] font-semibold text-cream transition-colors hover:bg-forest-deep sm:h-9 sm:w-auto"
         >
           <Plus className="size-3.5" />
           {t("addAddress")}

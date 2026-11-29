@@ -110,7 +110,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
 
             <nav
               aria-label={t("eyebrow")}
-              className="mt-3 flex gap-1 overflow-x-auto rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs md:grid md:gap-0.5"
+              className="mt-3 grid grid-cols-2 gap-1 rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs md:grid-cols-1 md:gap-0.5"
             >
               {visibleNavItems.map((item) => (
                 <Link
@@ -118,14 +118,14 @@ export function AccountShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[11.5px] font-semibold transition-colors md:text-[12px]",
+                    "flex min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-[11.5px] font-semibold transition-colors md:justify-start md:text-left md:text-[12px]",
                     isActive(item.href)
                       ? "bg-forest text-cream"
                       : "text-forest/65 hover:bg-forest/5 hover:text-forest",
                   )}
                 >
                   <item.icon className="size-3.5 shrink-0" strokeWidth={1.9} />
-                  {t(item.key)}
+                  <span className="truncate">{t(item.key)}</span>
                 </Link>
               ))}
             </nav>

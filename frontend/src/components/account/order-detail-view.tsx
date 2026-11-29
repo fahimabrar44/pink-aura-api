@@ -194,7 +194,7 @@ export function OrderDetailView() {
             ) : null}
             <div className="flex justify-between gap-4 border-t border-border/60 pt-2">
               <dt className="font-semibold text-forest-deep">{t("total")}</dt>
-              <dd className="text-[13px] font-bold text-forest">
+              <dd className="text-[13px] font-bold text-forest-deep">
                 {formatPrice(order.total, locale)}
               </dd>
             </div>

@@ -208,22 +208,27 @@ export function AdminTable({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border/60">
-      <table className="w-full min-w-[680px] border-collapse text-left">
-        <thead>
-          <tr className="border-b border-border/60 bg-sand/40">
-            {headings.map((heading) => (
-              <th
-                key={heading}
-                className="whitespace-nowrap px-3 py-2.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
-              >
-                {heading}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/50">{children}</tbody>
-      </table>
+    <div>
+      <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-border/60 [-webkit-overflow-scrolling:touch]">
+        <table className="w-full min-w-[680px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-border/60 bg-sand/40">
+              {headings.map((heading) => (
+                <th
+                  key={heading}
+                  className="whitespace-nowrap px-3 py-2.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
+                >
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/50">{children}</tbody>
+        </table>
+      </div>
+      <p className="mt-1.5 text-[9px] font-medium text-muted-foreground sm:hidden">
+        Swipe sideways to see every column.
+      </p>
     </div>
   );
 }

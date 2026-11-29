@@ -209,7 +209,7 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
 
       <nav
         aria-label="Admin sections"
-        className="mt-5 flex gap-1 overflow-x-auto rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs"
+        className="mt-5 grid grid-cols-2 gap-1 rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs min-[480px]:grid-cols-3 lg:flex lg:flex-wrap"
       >
         {sections.map((item) => (
           <button
@@ -218,14 +218,14 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
             onClick={() => setSection(item.id)}
             aria-current={section === item.id ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-semibold transition-colors",
+              "flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-semibold transition-colors",
               section === item.id
                 ? "bg-forest text-cream"
                 : "text-forest/65 hover:bg-forest/5 hover:text-forest",
             )}
           >
-            <item.icon className="size-3.5" strokeWidth={1.9} />
-            {item.label}
+            <item.icon className="size-3.5 shrink-0" strokeWidth={1.9} />
+            <span className="truncate">{item.label}</span>
           </button>
         ))}
       </nav>

@@ -24,7 +24,7 @@ export function QuantityStepper({
 }) {
   const t = useTranslations("Quantity");
   const locale = useLocale();
-  const buttonSize = compact ? "size-7" : "size-9";
+  const buttonSize = compact ? "size-8 sm:size-7" : "size-10 sm:size-9";
 
   return (
     <div

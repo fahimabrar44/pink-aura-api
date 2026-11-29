@@ -53,7 +53,7 @@ export function AddToCartButton({
         onClick={handleAdd}
         aria-label={added ? t("added") : t("addToCart")}
         className={cn(
-          "size-9 rounded-full bg-forest text-cream transition-colors hover:bg-forest-deep",
+          "size-10 rounded-full bg-forest text-cream transition-colors hover:bg-forest-deep sm:size-9",
           className,
         )}
       >

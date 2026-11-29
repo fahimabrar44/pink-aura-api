@@ -56,7 +56,7 @@ export function OrdersView() {
   return (
     <div className="space-y-4">
       <div className="rounded-[1.4rem] border border-border/70 bg-card p-4 shadow-xs sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-xl font-semibold text-forest-deep">
               {t("ordersTitle")}
@@ -67,7 +67,7 @@ export function OrdersView() {
           </div>
           <Link
             href="/shop"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-forest/20 px-4 text-[11px] font-semibold text-forest transition-colors hover:bg-forest/5"
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-forest/20 px-4 text-[11px] font-semibold text-forest transition-colors hover:bg-forest/5 sm:h-9 sm:w-auto"
           >
             {t("shopCta")}
             <ArrowRight className="size-3.5" />

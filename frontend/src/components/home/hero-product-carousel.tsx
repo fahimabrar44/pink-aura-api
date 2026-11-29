@@ -213,7 +213,7 @@ export function HeroProductCarousel({ products }: { products: Product[] }) {
             onClick={() => go(-1)}
             onPointerDown={(event) => event.stopPropagation()}
             aria-label={locale === "bn" ? "আগের পণ্য" : "Previous product"}
-            className="absolute left-1 top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-cream/15 bg-forest-deep/85 text-cream/80 shadow-sm backdrop-blur transition-colors hover:bg-forest-deep hover:text-cream"
+            className="absolute left-1 top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-cream/15 bg-forest-deep/85 text-cream/80 shadow-sm backdrop-blur transition-colors hover:bg-forest-deep hover:text-cream sm:size-7"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -222,7 +222,7 @@ export function HeroProductCarousel({ products }: { products: Product[] }) {
             onClick={() => go(1)}
             onPointerDown={(event) => event.stopPropagation()}
             aria-label={locale === "bn" ? "পরের পণ্য" : "Next product"}
-            className="absolute right-1 top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border border-cream/15 bg-forest-deep/85 text-cream/80 shadow-sm backdrop-blur transition-colors hover:bg-forest-deep hover:text-cream"
+            className="absolute right-1 top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full border border-cream/15 bg-forest-deep/85 text-cream/80 shadow-sm backdrop-blur transition-colors hover:bg-forest-deep hover:text-cream sm:size-7"
           >
             <ChevronRight className="size-4" />
           </button>

@@ -580,7 +580,7 @@ export function CheckoutView() {
             <li
               key={item.key}
               className={cn(
-                "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-[10.5px] font-semibold transition-colors sm:px-3",
+                "flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center text-[9.5px] font-semibold leading-tight transition-colors sm:flex-row sm:gap-2 sm:px-3 sm:text-[10.5px]",
                 current
                   ? "border-forest bg-forest text-cream"
                   : active
@@ -589,7 +589,7 @@ export function CheckoutView() {
               )}
             >
               <item.icon className="size-3.5 shrink-0" strokeWidth={1.9} />
-              <span className="truncate">{item.title}</span>
+              <span className="text-balance sm:truncate">{item.title}</span>
             </li>
           );
         })}
