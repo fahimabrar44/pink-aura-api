@@ -406,6 +406,7 @@
     "reviews": "{count}টি রিভিউ",
     "inStock": "স্টকে আছে",
     "outOfStock": "স্টকে নেই",
+    "variantLabel": "ভ্যারিয়েন্ট বেছে নিন",
     "quantity": "পরিমাণ",
     "addToCart": "কার্টে যোগ করুন",
     "added": "কার্টে যোগ হয়েছে",

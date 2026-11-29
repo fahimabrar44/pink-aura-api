@@ -52,6 +52,7 @@ typedef struct cc_admin_product_input {
     char highlights[CC_ADMIN_HIGHLIGHTS_SIZE];
     char seo_title[CC_ADMIN_NAME_SIZE];
     char seo_description[CC_ADMIN_SEO_DESC_SIZE];
+    char image_url[512];
 } cc_admin_product_input;
 
 static int send_product_not_found(struct mg_connection *conn)
@@ -201,7 +202,11 @@ static int load_product_input(
         "COALESCE(p.size_bn, ''), COALESCE(p.size_en, ''), COALESCE(p.pack_label, ''), "
         "p.status, p.is_featured, p.price, p.compare_at_price, p.cost_price, "
         "COALESCE(p.badge, ''), COALESCE(p.tone, ''), COALESCE(p.kind, ''), "
-        "p.highlights::text, COALESCE(p.seo_title, ''), COALESCE(p.seo_description, '') "
+        "p.highlights::text, COALESCE(p.seo_title, ''), COALESCE(p.seo_description, ''), "
+        "COALESCE(("
+        " SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id "
+        " ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1"
+        "), '') "
         "FROM products p WHERE p.id = $1::uuid AND p.deleted_at IS NULL",
         1,
         params
@@ -257,6 +262,7 @@ static int load_product_input(
     copy_column(result, 0, 23, input->highlights, sizeof input->highlights);
     copy_column(result, 0, 24, input->seo_title, sizeof input->seo_title);
     copy_column(result, 0, 25, input->seo_description, sizeof input->seo_description);
+    copy_column(result, 0, 26, input->image_url, sizeof input->image_url);
 
     PQclear(result);
     return 0;
@@ -348,6 +354,14 @@ static int apply_product_body(
     }
     if (read_optional_string(body, "seo_description", input->seo_description, sizeof input->seo_description, 0, 500, &present) != 0) {
         return cc_admin_send_validation(conn, "seo_description is too long.");
+    }
+    if (read_optional_string(body, "image_url", input->image_url, sizeof input->image_url, 0, 500, &present) != 0) {
+        return cc_admin_send_validation(conn, "image_url is too long.");
+    }
+    if (input->image_url[0] != '\0'
+        && strncmp(input->image_url, "https://", 8) != 0
+        && strncmp(input->image_url, "http://", 7) != 0) {
+        return cc_admin_send_validation(conn, "image_url must start with https:// or http://.");
     }
 
     int status_present = 0;
@@ -552,6 +566,58 @@ static int validate_product_input(
     return 0;
 }
 
+static int save_primary_image(
+    cc_db *db,
+    const char *product_id,
+    const char *image_url,
+    const char *alt_text
+)
+{
+    const char *delete_params[1] = { product_id };
+    PGresult *deleted = cc_db_exec(
+        db,
+        "DELETE FROM product_images WHERE product_id = $1::uuid",
+        1,
+        delete_params
+    );
+
+    if (deleted == NULL || !cc_db_result_ok(deleted)) {
+        if (deleted != NULL) {
+            PQclear(deleted);
+        }
+        return -1;
+    }
+
+    PQclear(deleted);
+
+    if (image_url == NULL || image_url[0] == '\0') {
+        return 0;
+    }
+
+    const char *safe_alt = alt_text != NULL && alt_text[0] != '\0'
+        ? alt_text
+        : "Product image";
+    const char *insert_params[3] = { product_id, image_url, safe_alt };
+    PGresult *inserted = cc_db_exec(
+        db,
+        "INSERT INTO product_images "
+        "(product_id, cloudinary_public_id, url, alt_text, sort_order, is_primary) "
+        "VALUES ($1::uuid, 'external:' || $1::text, $2, $3, 0, true)",
+        3,
+        insert_params
+    );
+
+    if (inserted == NULL || !cc_db_result_ok(inserted)) {
+        if (inserted != NULL) {
+            PQclear(inserted);
+        }
+        return -1;
+    }
+
+    PQclear(inserted);
+    return 0;
+}
+
 static json_object *build_product_detail(cc_db *db, const char *product_id, int *found, PGresult **out_error)
 {
     *found = 0;
@@ -576,7 +642,11 @@ static json_object *build_product_detail(cc_db *db, const char *product_id, int 
         " JOIN inventory_batches b ON b.variant_id = v.id "
         " WHERE v.product_id = p.id AND v.is_active "
         " AND (b.expiry_date IS NULL OR b.expiry_date >= CURRENT_DATE)"
-        "), 0)::bigint "
+        "), 0)::bigint, "
+        "COALESCE(("
+        " SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id "
+        " ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1"
+        "), '') "
         "FROM products p JOIN categories c ON c.id = p.category_id "
         "WHERE p.id = $1::uuid AND p.deleted_at IS NULL",
         1,
@@ -661,6 +731,7 @@ static json_object *build_product_detail(cc_db *db, const char *product_id, int 
     cc_api_add_pg_string(product, "created_at", result, 0, 26);
     cc_api_add_pg_string(product, "updated_at", result, 0, 27);
     cc_api_add_pg_int64(product, "stock_available", result, 0, 28);
+    cc_api_add_pg_string(product, "image_url", result, 0, 29);
 
     PQclear(result);
 
@@ -1189,6 +1260,11 @@ static int handle_product_create(
         return variant_status;
     }
 
+    if (save_primary_image(db, product_id, input.image_url, input.name_en) != 0) {
+        cc_admin_transaction_rollback(db);
+        return cc_admin_send_db_unavailable(conn);
+    }
+
     if (cc_admin_transaction_commit(db) != 0) {
         cc_admin_transaction_rollback(db);
         return cc_admin_send_db_unavailable(conn);
@@ -1306,6 +1382,11 @@ static int handle_product_full_update(
     }
 
     PQclear(result);
+
+    if (save_primary_image(db, product_id, input.image_url, input.name_en) != 0) {
+        json_object_put(body);
+        return cc_admin_send_db_unavailable(conn);
+    }
 
     const char *variant_count_params[1] = { product_id };
     PGresult *variant_count = cc_db_exec(

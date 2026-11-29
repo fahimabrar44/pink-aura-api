@@ -683,7 +683,11 @@ static int handle_product_detail(
         "), 0)::bigint AS stock_available, "
         "c.id::text, c.slug, "
         "COALESCE(NULLIF(c.name_bn, ''), c.name), "
-        "COALESCE(NULLIF(c.name_en, ''), c.name) "
+        "COALESCE(NULLIF(c.name_en, ''), c.name), "
+        "COALESCE(("
+        "SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id "
+        "ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1"
+        "), '') "
         "FROM products p JOIN categories c ON c.id = p.category_id "
         "WHERE p.slug = $1 AND p.status = 'active' AND p.deleted_at IS NULL "
         "AND c.is_active",
@@ -804,6 +808,7 @@ static int handle_product_detail(
     }
 
     json_object_object_add(product, "currency", json_object_new_string("INR"));
+    cc_api_add_pg_string(product, "image_url", result, 0, 25);
 
     PQclear(result);
 

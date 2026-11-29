@@ -15,6 +15,17 @@ type ApiLocalized = {
   en?: string;
 };
 
+type ApiVariant = {
+  id: string;
+  name: string;
+  sku: string;
+  price: number;
+  compare_at_price: number | null;
+  stock_available: number;
+  in_stock: boolean;
+  is_active: boolean;
+};
+
 type ApiProduct = {
   id?: string;
   slug: string;
@@ -38,6 +49,14 @@ type ApiProduct = {
   highlights?: { bn?: string[]; en?: string[] };
   stock_available: number;
   in_stock: boolean;
+  image_url?: string | null;
+  images?: Array<{
+    url?: string;
+    alt_text?: string;
+    is_primary?: boolean;
+    sort_order?: number;
+  }>;
+  variants?: ApiVariant[];
 };
 
 type ApiCategory = {
@@ -68,6 +87,8 @@ function mapProduct(product: ApiProduct): Product {
     product.badge === "bestseller" || product.badge === "new"
       ? (product.badge as ProductBadge)
       : undefined;
+  const primaryImage =
+    product.images?.find((image) => image.is_primary) ?? product.images?.[0];
 
   return {
     slug: product.slug,
@@ -101,6 +122,7 @@ function mapProduct(product: ApiProduct): Product {
       en: product.size?.en || product.size?.bn || product.pack_label || "",
     },
     packLabel: product.pack_label || product.name?.en || product.slug,
+    imageUrl: product.image_url ?? primaryImage?.url ?? undefined,
     price: product.price,
     compareAtPrice: product.compare_at_price ?? undefined,
     rating: Number(product.rating) || 0,
@@ -113,6 +135,17 @@ function mapProduct(product: ApiProduct): Product {
     tone,
     kind,
     featured: product.is_featured,
+    variants: product.variants
+      ?.filter((variant) => variant.is_active)
+      .map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        sku: variant.sku,
+        price: Number(variant.price) || 0,
+        compareAtPrice: variant.compare_at_price ?? undefined,
+        stockAvailable: Number(variant.stock_available) || 0,
+        inStock: Boolean(variant.in_stock),
+      })),
   };
 }
 

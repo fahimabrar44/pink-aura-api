@@ -15,7 +15,7 @@ import { Suspense } from "react";
 
 import { ProductCard } from "@/components/product-card";
 import { ProductPurchase } from "@/components/product-purchase";
-import { ProductVisual } from "@/components/product-visual";
+import { ProductMedia } from "@/components/product-media";
 import { SectionHeading } from "@/components/section-heading";
 import { Link } from "@/i18n/navigation";
 import {
@@ -25,7 +25,7 @@ import {
   type Product,
 } from "@/lib/catalog";
 import { getStoreCategory, getStoreProduct } from "@/lib/catalog-api";
-import { discountPercent, formatPrice, formatRating } from "@/lib/format";
+import { formatRating } from "@/lib/format";
 import { container } from "@/lib/styles";
 
 type ProductPageProps = {
@@ -104,7 +104,6 @@ async function ProductContent({ params }: ProductPageProps) {
     product.categoryName?.[locale] ??
     category?.name[locale] ??
     product.category;
-  const discount = discountPercent(product.price, product.compareAtPrice);
   const related = getRelatedProducts(product, 3);
 
   const trustItems = [
@@ -147,7 +146,9 @@ async function ProductContent({ params }: ProductPageProps) {
         <div className="mt-6 grid gap-8 md:grid-cols-[1.02fr_0.98fr] md:items-start md:gap-10 lg:gap-14">
           <div className="md:sticky md:top-28">
             <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-card p-3 shadow-xs sm:p-4">
-              <ProductVisual
+              <ProductMedia
+                src={product.imageUrl}
+                alt={product.name[locale]}
                 kind={product.kind}
                 tone={product.tone}
                 label={product.packLabel}
@@ -204,26 +205,7 @@ async function ProductContent({ params }: ProductPageProps) {
               {product.shortDescription[locale]}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-2xl font-bold text-forest-deep sm:text-3xl">
-                {formatPrice(product.price, locale)}
-              </span>
-              {product.compareAtPrice ? (
-                <span className="text-sm text-muted-foreground line-through">
-                  {formatPrice(product.compareAtPrice, locale)}
-                </span>
-              ) : null}
-              {discount !== null ? (
-                <span className="rounded-full bg-clay px-2 py-0.5 text-[10px] font-bold text-cream">
-                  -{discount}%
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {product.size[locale]}
-            </p>
-
-            <ProductPurchase product={product} />
+            <ProductPurchase key={product.slug} product={product} />
 
             <div className="mt-7 border-t border-border/70 pt-6">
               <h2 className="font-display text-xl font-semibold text-forest-deep">

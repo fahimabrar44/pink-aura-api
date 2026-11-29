@@ -120,6 +120,17 @@ The storefront now renders product, shop, category, product-detail and home cont
 - Admin-created pages are available at `/[locale]/info/{slug}` with their own title/SEO description.
 - The cart stores a product snapshot so an API-created product can be added to the cart and checked out even though it is not part of the local demo catalogue.
 
+### Product images
+
+Product photos are URL-based, so no file uploads are required:
+
+1. Upload the image to Cloudinary, your own CDN, or any HTTPS host.
+2. Copy the direct image URL (ending in `.jpg`, `.png`, `.webp`, etc.).
+3. Open **Admin → Products → Edit product** and paste it into **Product image URL**.
+4. Save the product.
+
+The storefront, product cards, cart and checkout use that image automatically. Leave the field empty to keep the generated product visual. Only `https://` (or `http://` for local development) URLs are accepted.
+
 Required for server-side data:
 
 ```bash

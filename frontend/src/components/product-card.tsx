@@ -2,7 +2,7 @@ import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { AddToCartButton } from "@/components/add-to-cart-button";
-import { ProductVisual } from "@/components/product-visual";
+import { ProductMedia } from "@/components/product-media";
 import { Link } from "@/i18n/navigation";
 import type { Locale, Product } from "@/lib/catalog";
 import {
@@ -54,7 +54,9 @@ export function ProductCard({
         aria-label={product.name[locale]}
         className="relative block overflow-hidden rounded-[1.05rem]"
       >
-        <ProductVisual
+        <ProductMedia
+          src={product.imageUrl}
+          alt={product.name[locale]}
           kind={product.kind}
           tone={product.tone}
           label={product.packLabel}

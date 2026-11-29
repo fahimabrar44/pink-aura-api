@@ -20,6 +20,16 @@ export type Category = {
   productCount?: number;
 };
 
+export type ProductVariant = {
+  id: string;
+  name: string;
+  sku: string;
+  price: number;
+  compareAtPrice?: number;
+  stockAvailable: number;
+  inStock: boolean;
+};
+
 export type Product = {
   slug: string;
   category: string;
@@ -29,6 +39,7 @@ export type Product = {
   description: Localized;
   size: Localized;
   packLabel: string;
+  imageUrl?: string;
   price: number;
   compareAtPrice?: number;
   rating: number;
@@ -38,6 +49,7 @@ export type Product = {
   tone: ProductTone;
   kind: ProductKind;
   featured: boolean;
+  variants?: ProductVariant[];
 };
 
 export const FREE_SHIPPING_THRESHOLD = 149_900;

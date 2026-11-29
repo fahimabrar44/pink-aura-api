@@ -7,9 +7,22 @@ import { getProduct, type Product } from "@/lib/catalog";
 const STORAGE_KEY = "crosscart.cart.v1";
 const MAX_QUANTITY = 20;
 
+export type CartVariant = {
+  id: string;
+  name: string;
+  price: number;
+  compareAtPrice?: number;
+};
+
 export type CartLine = {
+  /**
+   * Product + variant identity. A product can appear more than once when the
+   * shopper picks different variants, so the cart is keyed by both.
+   */
+  key: string;
   slug: string;
   quantity: number;
+  variant?: CartVariant;
   /**
    * A snapshot keeps API-created products in the cart even when they are not
    * part of the curated local catalogue. Older carts without a snapshot fall
@@ -19,8 +32,11 @@ export type CartLine = {
 };
 
 export type DetailedCartLine = {
+  key: string;
   product: Product;
   quantity: number;
+  variant?: CartVariant;
+  unitPrice: number;
 };
 
 let lines: CartLine[] = [];
@@ -43,6 +59,10 @@ function clampQuantity(value: number): number {
   return Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(value)));
 }
 
+function cartLineKey(slug: string, variantId?: string): string {
+  return variantId ? `${slug}::${variantId}` : slug;
+}
+
 function parseSnapshot(value: unknown): Product | undefined {
   if (value === null || typeof value !== "object") {
     return undefined;
@@ -61,6 +81,32 @@ function parseSnapshot(value: unknown): Product | undefined {
   }
 
   return candidate as Product;
+}
+
+function parseVariant(value: unknown): CartVariant | undefined {
+  if (value === null || typeof value !== "object") {
+    return undefined;
+  }
+
+  const candidate = value as Partial<CartVariant>;
+
+  if (
+    typeof candidate.id !== "string" ||
+    typeof candidate.name !== "string" ||
+    typeof candidate.price !== "number"
+  ) {
+    return undefined;
+  }
+
+  return {
+    id: candidate.id,
+    name: candidate.name,
+    price: candidate.price,
+    compareAtPrice:
+      typeof candidate.compareAtPrice === "number"
+        ? candidate.compareAtPrice
+        : undefined,
+  };
 }
 
 function parseLines(raw: string | null): CartLine[] {
@@ -96,14 +142,20 @@ function parseLines(raw: string | null): CartLine[] {
       const product =
         parseSnapshot((entry as { product?: unknown }).product) ??
         getProduct(slug);
+      const variant = parseVariant((entry as { variant?: unknown }).variant);
 
       if (!product) {
         continue;
       }
 
-      const existing = merged.get(slug);
+      const storedKey = (entry as { key?: unknown }).key;
+      const key =
+        typeof storedKey === "string" && storedKey.length > 0
+          ? storedKey
+          : cartLineKey(slug, variant?.id);
+      const existing = merged.get(key);
       const next = clampQuantity((existing?.quantity ?? 0) + quantity);
-      merged.set(slug, { slug, quantity: next, product });
+      merged.set(key, { key, slug, quantity: next, variant, product });
     }
 
     return Array.from(merged.values());
@@ -180,7 +232,11 @@ const subscribeHydration = () => () => {};
 const getHydratedSnapshot = () => true;
 const getServerHydratedSnapshot = () => false;
 
-export function addToCart(productOrSlug: Product | string, quantity = 1) {
+export function addToCart(
+  productOrSlug: Product | string,
+  quantity = 1,
+  variant?: CartVariant,
+) {
   ensureLoaded();
 
   const product =
@@ -191,17 +247,23 @@ export function addToCart(productOrSlug: Product | string, quantity = 1) {
   }
 
   const slug = product.slug;
+  const key = cartLineKey(slug, variant?.id);
   const amount = clampQuantity(quantity);
-  const existing = lines.find((line) => line.slug === slug);
+  const existing = lines.find((line) => line.key === key);
+  const legacy =
+    variant !== undefined
+      ? lines.find((line) => line.slug === slug && !line.variant)
+      : undefined;
 
   if (existing) {
     update(
       lines.map((line) =>
-        line.slug === slug
+        line.key === key
           ? {
               ...line,
               quantity: clampQuantity(line.quantity + amount),
               product,
+              variant,
             }
           : line,
       ),
@@ -209,26 +271,43 @@ export function addToCart(productOrSlug: Product | string, quantity = 1) {
     return;
   }
 
-  update([...lines, { slug, quantity: amount, product }]);
+  if (legacy) {
+    update(
+      lines.map((line) =>
+        line === legacy
+          ? {
+              ...line,
+              key,
+              quantity: clampQuantity(line.quantity + amount),
+              product,
+              variant,
+            }
+          : line,
+      ),
+    );
+    return;
+  }
+
+  update([...lines, { key, slug, quantity: amount, variant, product }]);
 }
 
-export function removeFromCart(slug: string) {
+export function removeFromCart(key: string) {
   ensureLoaded();
-  update(lines.filter((line) => line.slug !== slug));
+  update(lines.filter((line) => line.key !== key));
 }
 
-export function setCartQuantity(slug: string, quantity: number) {
+export function setCartQuantity(key: string, quantity: number) {
   ensureLoaded();
 
   if (quantity < 1) {
-    removeFromCart(slug);
+    removeFromCart(key);
     return;
   }
 
   const amount = clampQuantity(quantity);
   update(
     lines.map((line) =>
-      line.slug === slug ? { ...line, quantity: amount } : line,
+      line.key === key ? { ...line, quantity: amount } : line,
     ),
   );
 }
@@ -253,7 +332,20 @@ export function useCart() {
     () =>
       cartLines.flatMap((line) => {
         const product = line.product ?? getProduct(line.slug);
-        return product ? [{ product, quantity: line.quantity }] : [];
+
+        if (!product) {
+          return [];
+        }
+
+        return [
+          {
+            key: line.key,
+            product,
+            quantity: line.quantity,
+            variant: line.variant,
+            unitPrice: line.variant?.price ?? product.price,
+          },
+        ];
       }),
     [cartLines],
   );
@@ -266,7 +358,7 @@ export function useCart() {
   const subtotal = useMemo(
     () =>
       detailedLines.reduce(
-        (total, line) => total + line.product.price * line.quantity,
+        (total, line) => total + line.unitPrice * line.quantity,
         0,
       ),
     [detailedLines],

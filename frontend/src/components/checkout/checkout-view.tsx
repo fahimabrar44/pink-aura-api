@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import {
   AlertCircle,
   ArrowLeft,
@@ -16,7 +18,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { ProductVisual } from "@/components/product-visual";
+import { ProductMedia } from "@/components/product-media";
 import { useCart } from "@/components/cart/cart-store";
 import { Link } from "@/i18n/navigation";
 import {
@@ -1051,11 +1053,19 @@ export function CheckoutView() {
                         className="flex gap-3 py-3 first:pt-0 last:pb-0"
                       >
                         {localProduct ? (
-                          <ProductVisual
+                          <ProductMedia
+                            src={item.image_url ?? localProduct.imageUrl}
+                            alt={item.product_name}
                             kind={localProduct.kind}
                             tone={localProduct.tone}
                             label={localProduct.packLabel}
                             className="size-16 shrink-0 rounded-xl"
+                          />
+                        ) : item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.product_name}
+                            className="size-16 shrink-0 rounded-xl object-cover"
                           />
                         ) : (
                           <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-forest/8 text-forest">

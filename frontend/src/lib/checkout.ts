@@ -11,6 +11,9 @@ import { authorizedRequest } from "@/lib/auth-store";
 type LocalCartLine = {
   slug: string;
   quantity: number;
+  variant?: {
+    id: string;
+  };
 };
 
 type VariantInfo = {
@@ -87,7 +90,7 @@ export async function syncServerCart(
   const variants = await Promise.all(
     lines.map(async (line) => ({
       line,
-      variant: await fetchVariant(line.slug),
+      variantId: line.variant?.id ?? (await fetchVariant(line.slug)).id,
     })),
   );
 
@@ -95,13 +98,13 @@ export async function syncServerCart(
 
   let latest: ApiCart | null = null;
 
-  for (const { line, variant } of variants) {
+  for (const { line, variantId } of variants) {
     latest = await request<ApiCart>(
       "/cart/items",
       {
         method: "POST",
         body: {
-          variant_id: variant.id,
+          variant_id: variantId,
           quantity: Math.min(99, Math.max(1, Math.trunc(line.quantity))),
         },
       },

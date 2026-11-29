@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ProductVisual } from "@/components/product-visual";
+import { ProductMedia } from "@/components/product-media";
 import { QuantityStepper } from "@/components/quantity-stepper";
 import { Link } from "@/i18n/navigation";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/catalog";
@@ -138,16 +138,18 @@ export function CartView() {
             </div>
 
             <ul className="mt-3 space-y-3">
-              {detailedLines.map(({ product, quantity }) => (
+              {detailedLines.map(({ key, product, quantity, variant, unitPrice }) => (
                 <li
-                  key={product.slug}
+                  key={key}
                   className="flex gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-xs sm:gap-4 sm:p-4"
                 >
                   <Link
                     href={`/product/${product.slug}`}
                     className="w-24 shrink-0 sm:w-28"
                   >
-                    <ProductVisual
+                    <ProductMedia
+                      src={product.imageUrl}
+                      alt={product.name[locale]}
                       kind={product.kind}
                       tone={product.tone}
                       label={product.packLabel}
@@ -168,14 +170,14 @@ export function CartView() {
                           {product.name[locale]}
                         </Link>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          {product.size[locale]} ·{" "}
-                          {formatPrice(product.price, locale)}
+                          {variant?.name ?? product.size[locale]} ·{" "}
+                          {formatPrice(unitPrice, locale)}
                         </p>
                       </div>
 
                       <button
                         type="button"
-                        onClick={() => remove(product.slug)}
+                        onClick={() => remove(key)}
                         aria-label={`${t("remove")} — ${product.name[locale]}`}
                         className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-clay/10 hover:text-clay"
                       >
@@ -187,12 +189,12 @@ export function CartView() {
                       <QuantityStepper
                         compact
                         value={quantity}
-                        onChange={(next) => setQuantity(product.slug, next)}
+                        onChange={(next) => setQuantity(key, next)}
                         min={1}
                         max={20}
                       />
                       <p className="text-sm font-bold text-forest-deep">
-                        {formatPrice(product.price * quantity, locale)}
+                        {formatPrice(unitPrice * quantity, locale)}
                       </p>
                     </div>
                   </div>

@@ -400,6 +400,7 @@ export type AdminProductDetail = {
   highlights: { bn?: string[]; en?: string[] };
   seo_title: string | null;
   seo_description: string | null;
+  image_url: string;
   created_at: string;
   updated_at: string;
   stock_available: number;

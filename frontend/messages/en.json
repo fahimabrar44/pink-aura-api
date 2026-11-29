@@ -406,6 +406,7 @@
     "reviews": "{count} reviews",
     "inStock": "In stock",
     "outOfStock": "Out of stock",
+    "variantLabel": "Choose variant",
     "quantity": "Quantity",
     "addToCart": "Add to cart",
     "added": "Added to cart",

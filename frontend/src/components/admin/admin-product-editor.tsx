@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import { Loader2, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -47,6 +49,7 @@ type ProductForm = {
   kind: string;
   seo_title: string;
   seo_description: string;
+  image_url: string;
   highlights_bn: string;
   highlights_en: string;
   variant_name: string;
@@ -79,6 +82,7 @@ const blankForm: ProductForm = {
   kind: "bottle",
   seo_title: "",
   seo_description: "",
+  image_url: "",
   highlights_bn: "",
   highlights_en: "",
   variant_name: "Default",
@@ -113,6 +117,7 @@ function toForm(product: AdminProductDetail): ProductForm {
     kind: product.kind ?? "bottle",
     seo_title: product.seo_title ?? "",
     seo_description: product.seo_description ?? "",
+    image_url: product.image_url ?? "",
     highlights_bn: (product.highlights.bn ?? []).join("\n"),
     highlights_en: (product.highlights.en ?? []).join("\n"),
     variant_name: "",
@@ -269,6 +274,7 @@ export function AdminProductEditor({
       kind: form.kind.trim(),
       seo_title: form.seo_title.trim(),
       seo_description: form.seo_description.trim(),
+      image_url: form.image_url.trim(),
       highlights: {
         bn: lines(form.highlights_bn),
         en: lines(form.highlights_en),
@@ -553,6 +559,30 @@ export function AdminProductEditor({
                     ) : null}
                   </select>
                 </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-1 block text-[9.5px] font-semibold text-forest-deep">
+                    Product image URL
+                  </span>
+                  <input
+                    value={form.image_url}
+                    onChange={(event) => update("image_url", event.target.value)}
+                    placeholder="https://res.cloudinary.com/.../product.jpg"
+                    className={inputClass}
+                  />
+                  <span className="mt-1 block text-[9px] leading-4 text-muted-foreground">
+                    Upload the image to Cloudinary or any HTTPS host, then paste the direct
+                    image URL. Leave empty to keep the generated product visual.
+                  </span>
+                </label>
+                {form.image_url.trim() ? (
+                  <div className="overflow-hidden rounded-xl border border-border/60 bg-sand/30 p-2 sm:col-span-2">
+                    <img
+                      src={form.image_url.trim()}
+                      alt="Product preview"
+                      className="mx-auto max-h-48 object-contain"
+                    />
+                  </div>
+                ) : null}
                 <label className="block">
                   <span className="mb-1 block text-[9.5px] font-semibold text-forest-deep">
                     Selling price (INR)

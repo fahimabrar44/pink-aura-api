@@ -4,7 +4,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, ShieldCheck, Sparkles, Star } 
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { ProductVisual } from "@/components/product-visual";
+import { ProductMedia } from "@/components/product-media";
 import { Link } from "@/i18n/navigation";
 import type { Locale, Product } from "@/lib/catalog";
 import { formatPrice, formatRating } from "@/lib/format";
@@ -158,7 +158,9 @@ export function HeroProductCarousel({ products }: { products: Product[] }) {
                 aria-label={product.name[locale]}
                 className="group relative block rounded-[1.65rem] bg-[#fbe7ed] p-2"
               >
-                <ProductVisual
+                <ProductMedia
+                  src={product.imageUrl}
+                  alt={product.name[locale]}
                   kind={product.kind}
                   tone={product.tone}
                   label={product.packLabel}
