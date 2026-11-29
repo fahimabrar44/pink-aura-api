@@ -22,28 +22,41 @@ RUN apt-get update \
 WORKDIR /src
 COPY . .
 
-RUN cmake -S . -B build \
+RUN set -eux; \
+    if [ -f CMakeLists.txt ]; then SRC=.; \
+    elif [ -f backend/CMakeLists.txt ]; then SRC=backend; \
+    else echo "CMakeLists.txt not found" >&2; find . -maxdepth 3 -name CMakeLists.txt >&2; exit 1; fi; \
+    cmake -S "$SRC" -B /build \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_C_COMPILER=gcc-14 \
-        -DCC_BUILD_TESTS=OFF \
-    && cmake --build build --parallel
+        -DCC_BUILD_TESTS=OFF; \
+    cmake --build /build --parallel; \
+    mkdir -p /out; \
+    find /build -maxdepth 2 -name crosscart-api -type f -exec cp {} /out/crosscart-api \;
 
 FROM ubuntu:24.04 AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get -o Acquire::Retries=3 update \
-    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-        ca-certificates \
-        curl \
-        libpq5 \
-        libssl3t64 \
-        libargon2-1 \
-        libcurl4t64 \
-        libjson-c5 \
-    && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    for attempt in 1 2 3; do \
+        if apt-get -o Acquire::Retries=3 update \
+            && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+                ca-certificates \
+                curl \
+                libpq5 \
+                libssl3t64 \
+                libargon2-1 \
+                libcurl4t64 \
+                libjson-c5; then \
+            break; \
+        fi; \
+        if [ "$attempt" = "3" ]; then exit 1; fi; \
+        sleep 5; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /src/build/crosscart-api /usr/local/bin/crosscart-api
+COPY --from=build /out/crosscart-api /usr/local/bin/crosscart-api
 
 USER 10001:10001
 EXPOSE 8080
