@@ -1,4 +1,4 @@
--- Promote an existing Cross Cart account to administrator.
+-- Promote an existing Pink Aura Wellness account to administrator.
 --
 -- The user must already have registered through the storefront or API.
 -- Usage (PowerShell):

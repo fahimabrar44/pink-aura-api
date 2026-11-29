@@ -81,7 +81,7 @@ function addressOf(order: AdminOrderDetail, key: string) {
 }
 
 function moneyText(value: number) {
-  return `BDT ${(value / 100).toFixed(2)}`;
+  return `₹${(value / 100).toFixed(2)}`;
 }
 
 function printOrder(order: AdminOrderDetail, mode: "invoice" | "label") {
@@ -115,9 +115,9 @@ function printOrder(order: AdminOrderDetail, mode: "invoice" | "label") {
   const invoice = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${escapeHtml(order.order_number)}</title>
   <style>
     @page{size:A4;margin:12mm}
-    body{font-family:Arial,sans-serif;color:#173d2c;margin:0;padding:24px}
+    body{font-family:Arial,sans-serif;color:#55182a;margin:0;padding:24px}
     h1{font-size:28px;margin:0} h2{font-size:16px;margin:24px 0 8px}
-    .brand{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a55d3f}
+    .brand{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b76e79}
     .meta{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
     .box{border:1px solid #ddd;border-radius:10px;padding:12px}
     table{width:100%;border-collapse:collapse;margin-top:12px}
@@ -125,10 +125,10 @@ function printOrder(order: AdminOrderDetail, mode: "invoice" | "label") {
     td{border-bottom:1px solid #eee;padding:8px;font-size:12px;vertical-align:top}
     .totals{margin-left:auto;margin-top:16px;width:280px}
     .totals div{display:flex;justify-content:space-between;padding:5px 0}
-    .total{border-top:2px solid #173d2c;font-weight:bold;font-size:16px;margin-top:6px;padding-top:8px}
+    .total{border-top:2px solid #55182a;font-weight:bold;font-size:16px;margin-top:6px;padding-top:8px}
     .note{margin-top:18px;font-size:11px;color:#666}
   </style></head><body>
-  <div class="brand">Cross Cart · Health, Beauty & Wellness</div>
+  <div class="brand">Pink Aura Wellness · Wellness, Beauty & Care</div>
   <h1>Order invoice</h1>
   <p>${escapeHtml(order.order_number)} · ${new Date(order.placed_at).toLocaleString("en-GB")}</p>
   <div class="meta">
@@ -156,7 +156,7 @@ function printOrder(order: AdminOrderDetail, mode: "invoice" | "label") {
     .box{border:1px solid #111;border-radius:6px;padding:8px;margin:6px 0;font-size:12px;line-height:1.45}
     .small{font-size:10px;color:#555}
   </style></head><body>
-  <div class="brand">Cross Cart · COD shipping label</div>
+  <div class="brand">Pink Aura Wellness · COD shipping label</div>
   <h1>${escapeHtml(order.order_number)}</h1>
   <div class="cod">COD ${moneyText(order.total)}</div>
   <div class="box"><strong>Deliver to</strong><br>${escapeHtml(addressOf(order, "recipient") || order.customer_name || "")}<br>${escapeHtml(addressOf(order, "phone") || order.customer_phone || "")}<br>${escapeHtml(address)}</div>

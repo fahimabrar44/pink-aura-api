@@ -124,7 +124,7 @@ static int handle_meta(struct mg_connection *conn, void *cbdata)
         return cc_http_send_error(conn, 500, "INTERNAL_ERROR", "Could not build metadata response.");
     }
 
-    json_object_object_add(root, "name", json_object_new_string("Cross Cart API"));
+    json_object_object_add(root, "name", json_object_new_string("Pink Aura Wellness API"));
     json_object_object_add(root, "version", json_object_new_string(CROSSCART_API_VERSION));
     json_object_object_add(
         root,
@@ -132,16 +132,15 @@ static int handle_meta(struct mg_connection *conn, void *cbdata)
         json_object_new_string(app != NULL ? app->config.environment : "unknown")
     );
     json_object_object_add(root, "default_locale", json_object_new_string("bn"));
-    json_object_object_add(root, "currency", json_object_new_string("BDT"));
+    json_object_object_add(root, "currency", json_object_new_string("INR"));
 
     json_object_array_add(locales, json_object_new_string("bn"));
     json_object_array_add(locales, json_object_new_string("en"));
     json_object_object_add(root, "locales", locales);
 
     json_object_array_add(supported_payments, json_object_new_string("cod"));
-    json_object_array_add(supported_payments, json_object_new_string("bkash"));
-    json_object_array_add(supported_payments, json_object_new_string("nagad"));
-    json_object_array_add(supported_payments, json_object_new_string("sslcommerz"));
+    json_object_array_add(supported_payments, json_object_new_string("upi"));
+    json_object_array_add(supported_payments, json_object_new_string("card"));
     json_object_object_add(root, "supported_payment_methods", supported_payments);
 
     json_object_array_add(enabled_payments, json_object_new_string("cod"));

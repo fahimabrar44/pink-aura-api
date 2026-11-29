@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: Cross Cart API
+  title: Pink Aura Wellness API
   version: 0.1.0
   description: |
-    Cross Cart storefront API. Money is always integer paisa (BDT 1.00 = 100).
-    Timestamps are ISO 8601 UTC strings. Errors use the Cross Cart error envelope.
+    Pink Aura Wellness storefront API. Money is always integer paisa (INR 1.00 = 100).
+    Timestamps are ISO 8601 UTC strings. Errors use the Pink Aura Wellness error envelope.
 servers:
   - url: /api/v1
     description: Same-origin API namespace
@@ -129,7 +129,7 @@ components:
           format: email
         phone:
           type: [string, 'null']
-          examples: ['+8801712345678']
+          examples: ['+919830012345']
         role:
           type: string
           enum: [customer, support, catalog_manager, admin, super_admin]
@@ -245,7 +245,7 @@ components:
           type: string
         phone:
           type: string
-          examples: ['+8801712345678']
+          examples: ['+919830012345']
         division:
           type: string
         district:
@@ -279,7 +279,7 @@ components:
           maxLength: 120
         phone:
           type: string
-          description: BD mobile number in 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX form.
+          description: Indian mobile number in 0XXXXXXXXXX, 91XXXXXXXXXX or +91XXXXXXXXXX form.
         division:
           type: string
         district:
@@ -376,14 +376,14 @@ components:
           enum: [unpaid, paid, failed, refunded, partially_refunded]
         payment_provider:
           type: [string, 'null']
-          enum: [cod, bkash, nagad, sslcommerz, null]
+          enum: [cod, upi, card, null]
         total:
           type: integer
           format: int64
           description: Paisa
         currency:
           type: string
-          examples: [BDT]
+          examples: [INR]
         items_count:
           type: integer
           format: int64
@@ -620,7 +620,7 @@ components:
           format: uri
         currency:
           type: string
-          examples: [BDT]
+          examples: [INR]
 
     ProductVariant:
       type: object
@@ -857,7 +857,7 @@ components:
           format: int64
         currency:
           type: string
-          examples: [BDT]
+          examples: [INR]
 
     CartResponse:
       type: object
@@ -880,7 +880,7 @@ components:
           maxLength: 120
         phone:
           type: string
-          description: BD mobile number in 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX form.
+          description: Indian mobile number in 0XXXXXXXXXX, 91XXXXXXXXXX or +91XXXXXXXXXX form.
         division:
           type: string
         district:
@@ -960,7 +960,7 @@ components:
             $ref: '#/components/schemas/CheckoutIssue'
         currency:
           type: string
-          examples: [BDT]
+          examples: [INR]
         free_shipping:
           type: boolean
 
@@ -982,7 +982,7 @@ components:
           format: uuid
         provider:
           type: string
-          enum: [cod, bkash, nagad, sslcommerz]
+          enum: [cod, upi, card]
         provider_txn_id:
           type: [string, 'null']
         amount:
@@ -1004,7 +1004,7 @@ components:
       properties:
         id:
           type: string
-          enum: [cod, bkash, nagad, sslcommerz]
+          enum: [cod, upi, card]
         label:
           type: string
         enabled:
@@ -3118,7 +3118,7 @@ paths:
     get:
       tags: [checkout]
       summary: List payment providers
-      description: COD is live; bKash, Nagad and SSLCommerz are read from settings and normally false.
+      description: COD is live; UPI and cards are read from settings and normally false.
       security: []
       responses:
         '200':
@@ -3785,10 +3785,10 @@ paths:
               properties:
                 order_number:
                   type: string
-                  examples: [CC-261129-0042]
+                  examples: [PA-261129-0042]
                 contact:
                   type: string
-                  description: Email address or Bangladeshi mobile number.
+                  description: Email address or Indian mobile number.
       responses:
         '200':
           description: Matching order.

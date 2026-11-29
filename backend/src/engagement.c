@@ -161,7 +161,7 @@ static int handle_wishlist_list(struct mg_connection *conn, const cc_config *con
 
         cc_api_add_pg_string(product, "image_url", result, row, 9);
         cc_api_add_pg_string(product, "added_at", result, row, 10);
-        json_object_object_add(product, "currency", json_object_new_string("BDT"));
+        json_object_object_add(product, "currency", json_object_new_string("INR"));
 
         json_object_array_add(products, product);
     }

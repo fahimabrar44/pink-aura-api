@@ -2,11 +2,11 @@ import type { ProductKind, ProductTone } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const toneBackground: Record<ProductTone, string> = {
-  sage: "bg-gradient-to-br from-[#d3e7d5] via-[#e3f0e1] to-[#c9dfca]",
-  rose: "bg-gradient-to-br from-[#f1d4c9] via-[#f9e7e0] to-[#eac9bd]",
-  amber: "bg-gradient-to-br from-[#efdcb6] via-[#f7ebd2] to-[#e8d1a6]",
-  sky: "bg-gradient-to-br from-[#d1e4ea] via-[#e4eff2] to-[#c6dde4]",
-  lavender: "bg-gradient-to-br from-[#e2d9ec] via-[#ede6f3] to-[#d6cbe4]",
+  sage: "bg-gradient-to-br from-[#f8dce5] via-[#fdf0f4] to-[#f2cbd8]",
+  rose: "bg-gradient-to-br from-[#f6cfda] via-[#fde8ee] to-[#eebdcc]",
+  amber: "bg-gradient-to-br from-[#f3d8d2] via-[#fbeee9] to-[#e8c2b9]",
+  sky: "bg-gradient-to-br from-[#f0dbe7] via-[#faf0f5] to-[#e3c9d8]",
+  lavender: "bg-gradient-to-br from-[#e9d6e8] via-[#f6ebf4] to-[#dcc6da]",
 };
 
 const productBox: Record<ProductKind, string> = {
@@ -66,10 +66,10 @@ function Bottle({ label }: { label: string }) {
     <>
       <div className="h-[7%] w-[44%] rounded-t-[4px] bg-forest-deep shadow-sm" />
       <div className="h-[5%] w-[29%] bg-white/55" />
-      <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-[0.7rem] bg-gradient-to-r from-[#fbfaf5] via-white to-[#e9e7de] shadow-[inset_-10px_0_16px_rgba(27,61,46,0.05),inset_2px_0_5px_#ffffff]">
+      <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-[0.7rem] bg-gradient-to-r from-[#fffafb] via-white to-[#f6e2e8] shadow-[inset_-10px_0_16px_rgba(85,24,42,0.05),inset_2px_0_5px_#ffffff]">
         <div className="absolute inset-y-0 left-[10%] w-[7%] rounded-full bg-white/70 blur-[1px]" />
         <span className="mt-[7%] text-[5px] font-bold uppercase tracking-[0.24em] text-forest/30">
-          Cross Cart
+          Pink Aura
         </span>
         <PackLabel label={label} subtitle="Dietary Supplement" />
         <span className="mb-[7%] mt-auto text-[4.5px] font-semibold uppercase tracking-[0.18em] text-forest/35">
@@ -85,10 +85,10 @@ function Dropper({ label }: { label: string }) {
     <>
       <div className="h-[5%] w-[15%] rounded-t-full bg-forest-deep" />
       <div className="h-[7%] w-[23%] rounded-[2px] bg-forest-deep shadow-sm" />
-      <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-[0.6rem] bg-gradient-to-r from-[#f1e2cc] via-[#fbf2e3] to-[#e5d2b6] shadow-[inset_-8px_0_14px_rgba(96,69,35,0.08),inset_2px_0_5px_#ffffff]">
+      <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-[0.6rem] bg-gradient-to-r from-[#f8e0dc] via-[#fff0ed] to-[#ebcbc4] shadow-[inset_-8px_0_14px_rgba(85,24,42,0.08),inset_2px_0_5px_#ffffff]">
         <div className="absolute inset-y-0 left-[12%] w-[6%] rounded-full bg-white/35 blur-[1px]" />
         <span className="mt-[8%] text-[5px] font-bold uppercase tracking-[0.24em] text-forest/35">
-          Cross Cart
+          Pink Aura
         </span>
         <PackLabel label={label} subtitle="Facial Serum" inverted />
         <span className="mb-[7%] mt-auto text-[4.5px] font-semibold uppercase tracking-[0.18em] text-forest/40">
@@ -109,10 +109,10 @@ function Jar({ label }: { label: string }) {
           ))}
         </div>
       </div>
-      <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-b-[0.7rem] rounded-t-[0.2rem] bg-gradient-to-r from-[#fbfaf5] via-white to-[#e9e7de] shadow-[inset_-10px_0_16px_rgba(27,61,46,0.05),inset_2px_0_5px_#ffffff]">
+      <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-b-[0.7rem] rounded-t-[0.2rem] bg-gradient-to-r from-[#fffafb] via-white to-[#f6e2e8] shadow-[inset_-10px_0_16px_rgba(85,24,42,0.05),inset_2px_0_5px_#ffffff]">
         <div className="absolute inset-y-0 left-[10%] w-[7%] rounded-full bg-white/70 blur-[1px]" />
         <span className="mt-[6%] text-[5px] font-bold uppercase tracking-[0.24em] text-forest/30">
-          Cross Cart
+          Pink Aura
         </span>
         <PackLabel label={label} subtitle="Daily Nutrition" />
         <span className="mb-[6%] mt-auto text-[4.5px] font-semibold uppercase tracking-[0.18em] text-forest/35">
@@ -127,10 +127,10 @@ function Tube({ label }: { label: string }) {
   return (
     <>
       <div className="h-[2.5%] w-[72%] rounded-full bg-forest/20" />
-      <div className="relative mt-[2%] flex w-full flex-1 flex-col items-center overflow-hidden rounded-t-[1.6rem] rounded-b-[0.3rem] bg-gradient-to-r from-[#fbfaf5] via-white to-[#e9e7de] shadow-[inset_-8px_0_14px_rgba(27,61,46,0.05),inset_2px_0_5px_#ffffff]">
+      <div className="relative mt-[2%] flex w-full flex-1 flex-col items-center overflow-hidden rounded-t-[1.6rem] rounded-b-[0.3rem] bg-gradient-to-r from-[#fffafb] via-white to-[#f6e2e8] shadow-[inset_-8px_0_14px_rgba(85,24,42,0.05),inset_2px_0_5px_#ffffff]">
         <div className="absolute inset-y-0 left-[12%] w-[6%] rounded-full bg-white/70 blur-[1px]" />
         <span className="mt-[10%] text-[5px] font-bold uppercase tracking-[0.24em] text-forest/30">
-          Cross Cart
+          Pink Aura
         </span>
         <PackLabel label={label} subtitle="Gentle Care" />
         <span className="mb-[7%] mt-auto text-[4.5px] font-semibold uppercase tracking-[0.18em] text-forest/35">
@@ -144,11 +144,11 @@ function Tube({ label }: { label: string }) {
 
 function Pouch({ label }: { label: string }) {
   return (
-    <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-[0.55rem] rounded-t-[0.25rem] bg-gradient-to-br from-[#fbfaf5] via-white to-[#e7e3d8] shadow-[inset_-10px_0_16px_rgba(27,61,46,0.05),inset_2px_0_5px_#ffffff]">
+    <div className="relative flex w-full flex-1 flex-col items-center overflow-hidden rounded-[0.55rem] rounded-t-[0.25rem] bg-gradient-to-br from-[#fffafb] via-white to-[#f4dfe6] shadow-[inset_-10px_0_16px_rgba(85,24,42,0.05),inset_2px_0_5px_#ffffff]">
       <div className="mt-[4%] h-[2px] w-[74%] rounded-full bg-forest/15" />
       <div className="mt-[2%] h-[5px] w-[14px] rounded-full border border-forest/15" />
       <span className="mt-[4%] text-[5px] font-bold uppercase tracking-[0.24em] text-forest/30">
-        Cross Cart
+        Pink Aura
       </span>
       <PackLabel label={label} subtitle="Wellness Blend" />
       <span className="mb-[6%] mt-auto text-[4.5px] font-semibold uppercase tracking-[0.18em] text-forest/35">
@@ -231,7 +231,7 @@ export function ProductVisual({
 
       <div
         className={cn(
-          "relative mb-[7%] flex flex-col items-center drop-shadow-[0_16px_20px_rgba(35,64,48,0.16)]",
+          "relative mb-[7%] flex flex-col items-center drop-shadow-[0_16px_20px_rgba(85,24,42,0.16)]",
           productBox[kind],
         )}
       >

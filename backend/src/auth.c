@@ -626,7 +626,7 @@ static int handle_register(struct mg_connection *conn, const cc_config *config)
             json_object_put(body);
             return send_validation_error(
                 conn,
-                "phone must be a valid Bangladeshi mobile number."
+                "phone must be a valid Indian mobile number."
             );
         }
         has_phone = 1;

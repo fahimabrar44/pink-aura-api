@@ -10,12 +10,14 @@ import {
   ShieldCheck,
   ShoppingBag,
   Star,
+  Tags,
   Ticket,
   Users,
   FileText,
 } from "lucide-react";
 import { useState } from "react";
 
+import { AdminCategories } from "@/components/admin/admin-categories";
 import { AdminCoupons } from "@/components/admin/admin-coupons";
 import { AdminContentManager } from "@/components/admin/admin-content";
 import { AdminCustomers } from "@/components/admin/admin-customers";
@@ -47,6 +49,7 @@ const sections: Array<{
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "orders", label: "Orders", icon: Package },
   { id: "products", label: "Products", icon: ShoppingBag },
+  { id: "categories", label: "Categories", icon: Tags },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "customers", label: "Customers", icon: Users },
   { id: "reviews", label: "Reviews", icon: Star },
@@ -88,7 +91,7 @@ export function AdminPanel() {
               <ShieldCheck className="size-5" strokeWidth={1.8} />
             </span>
             <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.22em] text-clay">
-              Cross Cart admin
+              Pink Aura Wellness admin
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold text-forest-deep">
               Staff sign in
@@ -175,7 +178,7 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
         <div>
           <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-clay">
             <span className="h-px w-5 bg-clay/60" />
-            Cross Cart admin
+            Pink Aura Wellness admin
           </p>
           <h1 className="mt-1.5 font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.25rem]">
             Store control room
@@ -234,6 +237,8 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
           <AdminOrders />
         ) : section === "products" ? (
           <AdminProducts />
+        ) : section === "categories" ? (
+          <AdminCategories />
         ) : section === "inventory" ? (
           <AdminInventory />
         ) : section === "customers" ? (

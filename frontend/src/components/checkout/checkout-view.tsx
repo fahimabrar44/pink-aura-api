@@ -37,13 +37,12 @@ import {
   validateCheckout,
 } from "@/lib/checkout";
 import { getProduct, type Locale } from "@/lib/catalog";
-import { divisions } from "@/lib/bd-geo";
 import { formatPrice } from "@/lib/format";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^(?:\+?88)?01[3-9]\d{8}$/;
+const phonePattern = /^(?:\+?91|0)?[6-9]\d{9}$/;
 
 const inputClass =
   "h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10";
@@ -66,8 +65,8 @@ const emptyForm: FormState = {
   recipient: "",
   phone: "",
   email: "",
-  division: "Dhaka",
-  district: "",
+  division: "West Bengal",
+  district: "Kolkata",
   thana: "",
   address_line: "",
   postcode: "",
@@ -151,7 +150,9 @@ export function CheckoutView() {
     addressMode === "saved" &&
     selectedAddress !== null;
 
-  const otherMethods = methods.filter((method) => method.id !== "cod");
+  const otherMethods = methods.filter(
+    (method) => method.id === "upi" || method.id === "card",
+  );
 
   useEffect(() => {
     let active = true;
@@ -779,7 +780,7 @@ export function CheckoutView() {
                         value={form.phone}
                         onChange={(event) => update("phone", event.target.value)}
                         autoComplete="tel"
-                        placeholder="01XXXXXXXXX"
+                        placeholder="98300 12345"
                         className={inputClass}
                         required
                       />
@@ -812,18 +813,14 @@ export function CheckoutView() {
                       >
                         {accountT("division")}
                       </label>
-                      <select
+                      <input
                         id="checkout-division"
                         value={form.division}
                         onChange={(event) => update("division", event.target.value)}
-                        className={cn(inputClass, "appearance-none")}
-                      >
-                        {divisions.map((division) => (
-                          <option key={division.value} value={division.value}>
-                            {division.label[locale]}
-                          </option>
-                        ))}
-                      </select>
+                        autoComplete="address-level1"
+                        className={inputClass}
+                        required
+                      />
                     </div>
                     <div>
                       <label
@@ -1076,7 +1073,7 @@ export function CheckoutView() {
                             {formatPrice(item.unit_price, locale)}
                           </p>
                         </div>
-                        <p className="text-[12px] font-bold text-forest">
+                        <p className="text-[12px] font-bold text-forest-deep">
                           {formatPrice(item.line_total, locale)}
                         </p>
                       </li>

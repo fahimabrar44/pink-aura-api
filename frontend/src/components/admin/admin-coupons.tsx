@@ -86,7 +86,7 @@ export function AdminCoupons() {
     }
 
     if (form.type === "fixed" && numericValue < 1) {
-      setFormError("A fixed coupon must be at least BDT 1.");
+      setFormError("A fixed coupon must be at least INR 1.");
       return;
     }
 
@@ -145,7 +145,7 @@ export function AdminCoupons() {
 
       <AdminPanelCard
         title="Create coupon"
-        description="Percent, fixed amount or free delivery. Values are stored in BDT."
+        description="Percent, fixed amount or free delivery. Values are stored in INR."
       >
         <form onSubmit={handleCreate} noValidate className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block">
@@ -176,13 +176,13 @@ export function AdminCoupons() {
               className={inputClass}
             >
               <option value="percent">Percent discount</option>
-              <option value="fixed">Fixed amount (BDT)</option>
+              <option value="fixed">Fixed amount (INR)</option>
               <option value="free_shipping">Free delivery</option>
             </select>
           </label>
           <label className="block">
             <span className="mb-1 block text-[9.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-              {form.type === "percent" ? "Percent" : "Value (BDT)"}
+              {form.type === "percent" ? "Percent" : "Value (INR)"}
             </span>
             <input
               value={form.value}
@@ -195,7 +195,7 @@ export function AdminCoupons() {
           </label>
           <label className="block">
             <span className="mb-1 block text-[9.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-              Minimum order (BDT)
+              Minimum order (INR)
             </span>
             <input
               value={form.min_order}
@@ -206,7 +206,7 @@ export function AdminCoupons() {
           </label>
           <label className="block">
             <span className="mb-1 block text-[9.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-              Max discount (BDT)
+              Max discount (INR)
             </span>
             <input
               value={form.max_discount}
@@ -223,7 +223,7 @@ export function AdminCoupons() {
             <input
               value={form.description}
               onChange={(event) => update("description", event.target.value)}
-              placeholder="10% off a first order of BDT 1,000 or more"
+              placeholder="10% off a first order of INR 1,000 or more"
               maxLength={200}
               className={inputClass}
             />

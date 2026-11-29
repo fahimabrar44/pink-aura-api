@@ -38,7 +38,7 @@ export function AdminProducts() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <p className="text-[11px] text-muted-foreground">
-            {data?.total ?? 0} products · prices in BDT
+            {data?.total ?? 0} products · prices in INR
           </p>
           <button
             type="button"

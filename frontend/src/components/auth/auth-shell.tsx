@@ -21,14 +21,14 @@ export function AuthShell({
   return (
     <section className={container}>
       <div className="mx-auto max-w-5xl py-10 sm:py-14">
-        <div className="grid overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-[0_24px_60px_-45px_rgba(27,61,46,0.45)] md:grid-cols-[0.88fr_1.12fr]">
+        <div className="grid overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-[0_24px_60px_-45px_rgba(85,24,42,0.45)] md:grid-cols-[0.88fr_1.12fr]">
           <div className="relative isolate hidden flex-col overflow-hidden bg-forest-deep p-6 text-cream sm:p-8 md:flex">
             <div className="pointer-events-none absolute -right-20 -top-20 -z-10 size-56 rounded-full bg-forest/80 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 -left-16 -z-10 size-56 rounded-full bg-gold/10 blur-3xl" />
 
             <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-gold">
               <Sparkles className="size-3.5" />
-              Cross Cart
+              Pink Aura Wellness
             </p>
             <h2 className="mt-4 max-w-xs font-display text-[1.85rem] font-semibold leading-tight">
               {t("welcomeTitle")}

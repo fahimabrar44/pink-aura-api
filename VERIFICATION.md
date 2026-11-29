@@ -1,4 +1,4 @@
-# Cross Cart — verification log
+# Pink Aura Wellness — verification log
 
 Date: 2026-11-29
 
@@ -57,6 +57,8 @@ psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0002_auth_catalog.
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0003_commerce_content.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0004_admin_control.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0005_remove_hero_offers.sql
+psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0006_pink_aura_kolkata.sql
+psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0007_kolkata_demo_data.sql
 ```
 
 Result: all migrations applied cleanly.
@@ -139,8 +141,8 @@ Guest and signed-in COD checkout were exercised against the live Next.js proxy a
 | Case | Result |
 |---|---|
 | Guest checkout with new address | Order `CC-261129-0042` placed |
-| Coupon `UITEST1129` (5%, min BDT 500) | Discount applied server-side |
-| Outside-Dhaka delivery | BDT 120 delivery charged |
+| Coupon `UITEST1129` (5%, min INR 500) | Discount applied server-side |
+| Outside-Kolkata delivery | INR 129 delivery charged |
 | Signed-in checkout with new address | Order `CC-261129-0041` placed |
 | Signed-in checkout with saved address | Order `CC-261129-0043` placed |
 | Success screen → order detail link | Opened the real order page with items, totals and timeline |
@@ -167,7 +169,7 @@ The browser console reported no errors during any checkout step. The server reca
 | Content editor | Saved home copy, created/deleted an offer |
 | Content page | Created a page in the admin UI and rendered it at `/bn/info/{slug}` |
 
-Local development admin account: `admin@crosscart.local` / `CrossCart#Admin2026` (local only, see `README.md`).
+Local development admin account: `admin@pinkaurawellness.in` / `PinkAura#Admin2026` (local only, see `README.md`).
 
 ## Extended admin control build
 
@@ -231,7 +233,7 @@ API_BASE_URL=http://localhost/api/v1 node backend/tests/full_api_smoke.mjs
 
 ## Not covered / external integrations
 
-- bKash / Nagad / SSLCommerz gateway calls and webhooks (COD is live and verified)
+- UPI / card gateway calls and webhooks (COD is live and verified)
 - SMTP/SMS delivery for verification and password-reset tokens (dev returns `debug_token`; production requires a provider)
 - Cloudinary signed uploads
 - API-backed storefront catalogue rendering (the storefront still reads the curated demo catalogue; checkout/cart do use the API)

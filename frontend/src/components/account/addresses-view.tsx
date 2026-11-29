@@ -18,10 +18,9 @@ import {
   type AddressInput,
 } from "@/lib/api";
 import { authorizedRequest } from "@/lib/auth-store";
-import { divisions } from "@/lib/bd-geo";
 import { cn } from "@/lib/utils";
 
-const phonePattern = /^(?:\+?88)?01[3-9]\d{8}$/;
+const phonePattern = /^(?:\+?91|0)?[6-9]\d{9}$/;
 
 const inputClass =
   "h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10";
@@ -212,8 +211,8 @@ function AddressEditor({
     label: initial?.label ?? "",
     recipient: initial?.recipient ?? "",
     phone: initial?.phone ?? "",
-    division: initial?.division ?? "Dhaka",
-    district: initial?.district ?? "",
+    division: initial?.division ?? "West Bengal",
+    district: initial?.district ?? "Kolkata",
     thana: initial?.thana ?? "",
     address_line: initial?.address_line ?? "",
     postcode: initial?.postcode ?? "",
@@ -345,7 +344,7 @@ function AddressEditor({
             onChange={(event) => update("phone", event.target.value)}
             className={inputClass}
             autoComplete="tel"
-            placeholder="01XXXXXXXXX"
+            placeholder="98300 12345"
             required
           />
         </div>
@@ -353,18 +352,14 @@ function AddressEditor({
           <label className="mb-1 block text-[10.5px] font-semibold text-forest-deep" htmlFor="address-division">
             {t("division")}
           </label>
-          <select
+          <input
             id="address-division"
             value={form.division}
             onChange={(event) => update("division", event.target.value)}
-            className={cn(inputClass, "appearance-none")}
-          >
-            {divisions.map((division) => (
-              <option key={division.value} value={division.value}>
-                {division.label.bn} / {division.label.en}
-              </option>
-            ))}
-          </select>
+            className={inputClass}
+            autoComplete="address-level1"
+            required
+          />
         </div>
         <div>
           <label className="mb-1 block text-[10.5px] font-semibold text-forest-deep" htmlFor="address-district">

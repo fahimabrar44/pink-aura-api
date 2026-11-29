@@ -50,7 +50,7 @@ export default async function ContactPage() {
 
             <div className="mt-5 space-y-4">
               <a
-                href="tel:+8801700000000"
+                href="tel:+919830012345"
                 className="flex items-start gap-3 rounded-2xl border border-cream/10 bg-cream/5 p-3.5 transition-colors hover:border-cream/20"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cream/10 text-gold">

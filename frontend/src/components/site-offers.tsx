@@ -13,7 +13,7 @@ const themeClasses: Record<string, string> = {
   forest: "bg-forest text-cream border-forest",
   clay: "bg-clay text-cream border-clay",
   gold: "bg-gold text-forest-deep border-gold",
-  sky: "bg-sky-700 text-cream border-sky-700",
+  sky: "bg-sand text-forest-deep border-sand",
   cream: "bg-cream text-forest-deep border-cream",
 };
 

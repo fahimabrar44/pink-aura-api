@@ -1,11 +1,11 @@
-import { ShoppingBag } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Temporary brand mark. The final logo art will replace the bag glyph,
+ * Temporary brand mark. The final logo art will replace the sparkle glyph,
  * so keep the surrounding wordmark and spacing intact.
  */
 export function BrandMark({
@@ -24,7 +24,7 @@ export function BrandMark({
         className,
       )}
     >
-      <ShoppingBag className="size-[18px]" strokeWidth={1.7} />
+      <Sparkles className="size-[18px]" strokeWidth={1.7} />
       <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-gold" />
     </span>
   );
@@ -42,7 +42,7 @@ export function BrandLogo({
   return (
     <Link
       href="/"
-      aria-label="Cross Cart"
+      aria-label="Pink Aura Wellness"
       className={cn("group inline-flex items-center gap-3", className)}
     >
       <BrandMark
@@ -56,7 +56,7 @@ export function BrandLogo({
             inverted ? "text-cream" : "text-forest-deep",
           )}
         >
-          Cross Cart
+          Pink Aura
         </span>
         <span
           className={cn(

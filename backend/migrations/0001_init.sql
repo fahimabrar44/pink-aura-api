@@ -1,10 +1,10 @@
--- Cross Cart — initial schema
+-- Pink Aura Wellness - initial schema
 -- PostgreSQL 16+
 --
 -- Conventions:
 --   * UUID primary keys (application may supply UUIDv7; gen_random_uuid is the fallback)
 --   * timestamptz everywhere, stored in UTC
---   * money is BIGINT paisa (BDT 1.00 = 100)
+--   * money is BIGINT paisa (INR 1.00 = 100)
 --   * financial rows are never hard-deleted
 
 BEGIN;
@@ -42,7 +42,7 @@ CREATE TABLE users (
     updated_at       timestamptz NOT NULL DEFAULT now(),
     deleted_at       timestamptz,
     CONSTRAINT users_phone_format
-        CHECK (phone IS NULL OR phone ~ '^\+8801[3-9][0-9]{8}$')
+        CHECK (phone IS NULL OR phone ~ '^\+91[6-9][0-9]{9}$')
 );
 
 CREATE UNIQUE INDEX users_email_active_key ON users (email) WHERE deleted_at IS NULL;
@@ -90,7 +90,7 @@ CREATE TABLE addresses (
     user_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     label        text NOT NULL DEFAULT 'Home',
     recipient    text NOT NULL CHECK (char_length(recipient) BETWEEN 1 AND 120),
-    phone        text NOT NULL CHECK (phone ~ '^\+8801[3-9][0-9]{8}$'),
+    phone        text NOT NULL CHECK (phone ~ '^\+91[6-9][0-9]{9}$'),
     division     text NOT NULL,
     district     text NOT NULL,
     thana        text NOT NULL,
@@ -347,7 +347,7 @@ CREATE TABLE orders (
     discount         bigint NOT NULL DEFAULT 0 CHECK (discount >= 0),
     shipping_fee     bigint NOT NULL DEFAULT 0 CHECK (shipping_fee >= 0),
     total            bigint NOT NULL CHECK (total >= 0),
-    currency         char(3) NOT NULL DEFAULT 'BDT' CHECK (currency = 'BDT'),
+    currency         char(3) NOT NULL DEFAULT 'INR' CHECK (currency = 'INR'),
     shipping_address jsonb NOT NULL,
     customer_note    text,
     coupon_id        uuid REFERENCES coupons(id) ON DELETE SET NULL,
@@ -623,7 +623,7 @@ CREATE TABLE search_synonyms (
     synonyms text[] NOT NULL DEFAULT '{}'
 );
 
--- Bangladesh address reference data (districts/thanas are seeded later)
+-- Indian address reference data (states/districts are seeded later)
 CREATE TABLE geo_divisions (
     id      smallint PRIMARY KEY,
     name    text NOT NULL,
@@ -690,28 +690,27 @@ CREATE TRIGGER faqs_set_updated_at BEFORE UPDATE ON faqs
 -- ---------------------------------------------------------------------------
 
 INSERT INTO settings (key, value, type) VALUES
-    ('store.name',                 '"Cross Cart"'::jsonb,          'string'),
-    ('store.currency',             '"BDT"'::jsonb,                 'string'),
-    ('store.default_locale',       '"bn"'::jsonb,                  'string'),
-    ('shipping.inside_dhaka_fee',  '8000'::jsonb,                  'integer'),
-    ('shipping.outside_dhaka_fee', '12000'::jsonb,                 'integer'),
-    ('shipping.free_threshold',    '300000'::jsonb,                'integer'),
-    ('returns.window_days',        '7'::jsonb,                     'integer'),
-    ('payments.cod_enabled',       'true'::jsonb,                  'boolean'),
-    ('payments.bkash_enabled',     'false'::jsonb,                 'boolean'),
-    ('payments.nagad_enabled',     'false'::jsonb,                 'boolean'),
-    ('payments.sslcommerz_enabled','false'::jsonb,                 'boolean')
+    ('store.name',                 '"Pink Aura Wellness"'::jsonb, 'string'),
+    ('store.currency',             '"INR"'::jsonb,                'string'),
+    ('store.default_locale',       '"bn"'::jsonb,                 'string'),
+    ('shipping.inside_kolkata_fee', '7900'::jsonb,                'integer'),
+    ('shipping.outside_kolkata_fee','12900'::jsonb,               'integer'),
+    ('shipping.free_threshold',     '149900'::jsonb,              'integer'),
+    ('returns.window_days',        '7'::jsonb,                    'integer'),
+    ('payments.cod_enabled',       'true'::jsonb,                 'boolean'),
+    ('payments.upi_enabled',       'false'::jsonb,                'boolean'),
+    ('payments.card_enabled',      'false'::jsonb,                'boolean')
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO geo_divisions (id, name, bn_name) VALUES
-    (1, 'Dhaka',      'ঢাকা'),
-    (2, 'Chattogram', 'চট্টগ্রাম'),
-    (3, 'Rajshahi',   'রাজশাহী'),
-    (4, 'Khulna',     'খুলনা'),
-    (5, 'Barishal',   'বরিশাল'),
-    (6, 'Sylhet',     'সিলেট'),
-    (7, 'Rangpur',    'রংপুর'),
-    (8, 'Mymensingh', 'ময়মনসিংহ')
+    (1, 'West Bengal', 'পশ্চিমবঙ্গ'),
+    (2, 'Delhi',       'দিল্লি'),
+    (3, 'Maharashtra', 'মহারাষ্ট্র'),
+    (4, 'Karnataka',   'কর্ণাটক'),
+    (5, 'Tamil Nadu',  'তামিলনাড়ু'),
+    (6, 'Telangana',   'তেলেঙ্গানা'),
+    (7, 'Gujarat',     'গুজরাট'),
+    (8, 'Rajasthan',   'রাজস্থান')
 ON CONFLICT (id) DO NOTHING;
 
 COMMIT;

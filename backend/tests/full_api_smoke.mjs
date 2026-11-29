@@ -1,7 +1,7 @@
 const base = process.env.API_BASE_URL ?? "http://127.0.0.1:18095/api/v1";
 const stamp = Date.now();
 const email = `full-smoke-${stamp}@example.com`;
-const phone = `018${String(stamp).slice(-8)}`;
+const phone = `97${String(stamp).slice(-8)}`;
 const password = "CrossCart#12345";
 
 let cookies = "";
@@ -100,9 +100,9 @@ async function main() {
         label: "Home",
         recipient: "Full Smoke",
         phone,
-        division: "Dhaka",
-        district: "Dhaka",
-        thana: "Dhanmondi",
+        division: "West Bengal",
+        district: "Kolkata",
+        thana: "Ballygunge",
         address_line: "House 10, Road 4",
         postcode: "1205",
         is_default: true,
@@ -133,7 +133,7 @@ async function main() {
     });
     check([200, 201].includes(create.response.status), "order create", `${create.response.status} ${JSON.stringify(create.data)}`);
     order = create.data.order;
-    check(order.order_number?.startsWith("CC-"), "order number prefix", order.order_number);
+    check(order.order_number?.startsWith("PA-"), "order number prefix", order.order_number);
     check(order.status === "pending" || order.status === "confirmed", "order status");
     check(order.payment_provider === "cod", "order COD");
     check(order.items?.length === 1 && order.items[0].quantity === 2, "order items");

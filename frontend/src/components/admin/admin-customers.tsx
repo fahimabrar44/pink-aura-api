@@ -85,7 +85,7 @@ export function AdminCustomers() {
         role: response.customer.role,
       });
       setMail({
-        subject: "A message from Cross Cart",
+        subject: "A message from Pink Aura Wellness",
         body: `Hello ${response.customer.full_name},\n\n`,
       });
     } catch (caught) {

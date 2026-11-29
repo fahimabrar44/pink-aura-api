@@ -1,4 +1,4 @@
--- Cross Cart — auth/contact flexibility and catalog display fields
+-- Pink Aura Wellness — auth/contact flexibility and catalog display fields
 -- PostgreSQL 16+
 --
 -- This migration is additive. It keeps all existing rows and seeds the

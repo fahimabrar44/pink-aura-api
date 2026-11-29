@@ -36,11 +36,16 @@ export function ProductCard({
   const categoryT = useTranslations("Categories");
   const locale = useLocale() as Locale;
   const discount = discountPercent(product.price, product.compareAtPrice);
+  const categoryKey =
+    categoryNameKey[product.category as keyof typeof categoryNameKey];
+  const categoryLabel =
+    product.categoryName?.[locale] ??
+    (categoryKey ? categoryT(categoryKey) : product.category);
 
   return (
     <article
       className={cn(
-        "group relative flex h-full flex-col rounded-[1.35rem] border border-border/60 bg-card p-2.5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-forest/15 hover:shadow-[0_20px_45px_-28px_rgba(27,61,46,0.4)] sm:p-3",
+        "group relative flex h-full flex-col rounded-[1.35rem] border border-border/60 bg-card p-2.5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-forest/15 hover:shadow-[0_20px_45px_-28px_rgba(85,24,42,0.4)] sm:p-3",
         className,
       )}
     >
@@ -72,7 +77,7 @@ export function ProductCard({
       <div className="mt-3 flex flex-1 flex-col px-0.5 pb-0.5">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[9px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
-            {categoryT(categoryNameKey[product.category])}
+            {categoryLabel}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-forest/70">
             <Star className="size-3 fill-gold text-gold" />
@@ -99,7 +104,7 @@ export function ProductCard({
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="text-[14px] font-bold text-forest sm:text-[15px]">
+              <span className="text-[14px] font-bold text-forest-deep sm:text-[15px]">
                 {formatPrice(product.price, locale)}
               </span>
               {product.compareAtPrice ? (

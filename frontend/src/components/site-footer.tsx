@@ -1,8 +1,9 @@
 import { Mail, MapPin, Phone } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { Link } from "@/i18n/navigation";
+import type { Category, Locale } from "@/lib/catalog";
 import { getCopyrightYear } from "@/lib/copyright";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -12,23 +13,24 @@ async function CopyrightLine({ rights }: { rights: string }) {
 
   return (
     <p>
-      © {year} Cross Cart. {rights}
+      © {year} Pink Aura Wellness. {rights}
     </p>
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ categories }: { categories: Category[] }) {
   const t = useTranslations("Footer");
+  const locale = useLocale() as Locale;
 
   const columns = [
     {
       title: t("shopTitle"),
       links: [
         { label: t("links.shopAll"), href: "/shop" },
-        { label: t("links.supplements"), href: "/categories/supplements" },
-        { label: t("links.skincare"), href: "/categories/skincare" },
-        { label: t("links.haircare"), href: "/categories/haircare" },
-        { label: t("links.wellness"), href: "/categories/wellness" },
+        ...categories.map((category) => ({
+          label: category.name[locale],
+          href: `/categories/${category.slug}`,
+        })),
       ],
     },
     {
@@ -70,7 +72,7 @@ export function SiteFooter() {
 
             <address className="mt-5 space-y-2.5 text-[12px] not-italic text-cream/70">
               <a
-                href="tel:+8801700000000"
+                href="tel:+919830012345"
                 className="flex items-center gap-2.5 transition-colors hover:text-gold"
               >
                 <Phone className="size-3.5 shrink-0 text-gold" strokeWidth={1.7} />
@@ -121,7 +123,7 @@ export function SiteFooter() {
             <span className="mr-1 text-[9px] uppercase tracking-[0.14em] text-cream/30">
               {t("paymentsTitle")}
             </span>
-            {(["cod", "bkash", "nagad", "ssl"] as const).map((provider) => (
+            {(["cod", "upi", "card"] as const).map((provider) => (
               <span
                 key={provider}
                 title={

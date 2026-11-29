@@ -6,8 +6,8 @@ import { Suspense } from "react";
 
 import { ProductCard } from "@/components/product-card";
 import { Link } from "@/i18n/navigation";
-import { getStoreProducts } from "@/lib/catalog-api";
-import { categories, type Locale } from "@/lib/catalog";
+import { getStoreCategories, getStoreProducts } from "@/lib/catalog-api";
+import type { Locale } from "@/lib/catalog";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +84,8 @@ async function ShopContent({
   const query = typeof params.q === "string" ? params.q.trim() : "";
   const categoryParam =
     typeof params.category === "string" ? params.category : "";
-  const activeCategory = categories.find(
+  const storeCategories = await getStoreCategories();
+  const activeCategory = storeCategories.find(
     (category) => category.slug === categoryParam,
   );
 
@@ -151,7 +152,7 @@ async function ShopContent({
             {t("all")}
           </Link>
 
-          {categories.map((category) => {
+          {storeCategories.map((category) => {
             const active = activeCategory?.slug === category.slug;
 
             return (

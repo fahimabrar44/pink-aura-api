@@ -12,16 +12,18 @@ export type ProductKind = "bottle" | "jar" | "tube" | "pouch" | "dropper";
 export type ProductBadge = "bestseller" | "new";
 
 export type Category = {
-  slug: CategorySlug;
+  slug: string;
   name: Localized;
   description: Localized;
   icon: "supplements" | "skincare" | "haircare" | "wellness";
   gradient: string;
+  productCount?: number;
 };
 
 export type Product = {
   slug: string;
-  category: CategorySlug;
+  category: string;
+  categoryName?: Localized;
   name: Localized;
   shortDescription: Localized;
   description: Localized;
@@ -38,7 +40,7 @@ export type Product = {
   featured: boolean;
 };
 
-export const FREE_SHIPPING_THRESHOLD = 300_000;
+export const FREE_SHIPPING_THRESHOLD = 149_900;
 
 export const categories: Category[] = [
   {
@@ -49,7 +51,7 @@ export const categories: Category[] = [
       en: "Vitamins, minerals and daily nutrition",
     },
     icon: "supplements",
-    gradient: "from-[#cfe4d3] to-[#eaf4e7]",
+    gradient: "from-[#f6d4df] to-[#fdf0f4]",
   },
   {
     slug: "skincare",
@@ -59,7 +61,7 @@ export const categories: Category[] = [
       en: "Serums, cleansers and glow-boosting care",
     },
     icon: "skincare",
-    gradient: "from-[#f0d2c6] to-[#faeee9]",
+    gradient: "from-[#f3d3dc] to-[#fceef2]",
   },
   {
     slug: "haircare",
@@ -69,7 +71,7 @@ export const categories: Category[] = [
       en: "Growth support and flake-free care",
     },
     icon: "haircare",
-    gradient: "from-[#ecdab5] to-[#f8f1df]",
+    gradient: "from-[#f0d9d0] to-[#fbf1ec]",
   },
   {
     slug: "wellness",
@@ -79,7 +81,7 @@ export const categories: Category[] = [
       en: "Sleep, stress and whole-body wellbeing",
     },
     icon: "wellness",
-    gradient: "from-[#d3e1ea] to-[#edf3f7]",
+    gradient: "from-[#eed9e4] to-[#fbf0f5]",
   },
 ];
 
@@ -453,7 +455,7 @@ export function getCategory(slug: string): Category | undefined {
   return categories.find((category) => category.slug === slug);
 }
 
-export function countByCategory(slug: CategorySlug): number {
+export function countByCategory(slug: string): number {
   return products.filter((product) => product.category === slug).length;
 }
 

@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.24)
 project(
   crosscart_backend
   VERSION 0.1.0
-  DESCRIPTION "Cross Cart REST API"
+  DESCRIPTION "Pink Aura Wellness REST API"
   LANGUAGES C
 )
 
@@ -56,6 +56,7 @@ add_library(
   src/account.c
   src/admin.c
   src/admin_catalog_extra.c
+  src/admin_category_extra.c
   src/admin_content_extra.c
   src/admin_customer_extra.c
   src/admin_extra.c

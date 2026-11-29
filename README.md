@@ -1,6 +1,6 @@
-# Cross Cart
+# Pink Aura Wellness E-commerce
 
-Cross Cart is a food supplement and beauty e-commerce platform for Bangladesh: BDT pricing, Bangla/English UI, Cash on Delivery first, and bKash / Nagad / SSLCommerz ready behind feature flags.
+Pink Aura Wellness is a wellness and beauty e-commerce platform for Kolkata and India: INR pricing, Bangla/English UI, Cash on Delivery first, and UPI / cards ready behind feature flags.
 
 This repository contains the product requirements and the Phase 0 application scaffold:
 
@@ -33,7 +33,7 @@ The API is built and exercised locally on Windows. The Docker image has not been
 | `/[locale]/cart` | Local-first cart, synced to the API at checkout |
 | `/[locale]/checkout` | Complete COD checkout with saved/new address, coupon, review and order confirmation |
 | `/[locale]/track-order` | Public order tracking with order number + phone/email, no sign-in |
-| `/[locale]/admin` | Complete staff control room: orders/print, products, variants, inventory, customers, email, reviews, coupons, content/offers/pages/FAQs |
+| `/[locale]/admin` | Complete staff control room: orders/print, products, categories, variants, inventory, customers, email, reviews, coupons, content/offers/pages/FAQs |
 | `/[locale]/auth/login` | Login with email or phone |
 | `/[locale]/auth/register` | Register with email or phone |
 | `/[locale]/auth/forgot-password` | Password reset guidance and support contact |
@@ -47,7 +47,7 @@ Locale negotiation uses `/bn` (default) and `/en`.
 
 ## Account & auth notes
 
-- One identifier field accepts an email address or a Bangladesh phone number (`01XXXXXXXXX` / `+8801XXXXXXXXX`).
+- One identifier field accepts an email address or an Indian phone number (`9830012345` / `+919830012345`).
 - Access tokens live in memory; refresh tokens are HttpOnly cookies rotated by the API.
 - A non-HttpOnly `cc_session` hint cookie lets the SPA skip refresh calls for signed-out visitors.
 - Account pages are no-index and require a signed-in session; visiting `/account` while signed out redirects to `/auth/login`.
@@ -57,11 +57,11 @@ Locale negotiation uses `/bn` (default) and `/en`.
 
 1. Add products to the cart from the shop.
 2. Open `/[locale]/checkout`. Guests enter name, phone, email and address; signed-in customers can use a saved address or enter a new one.
-3. COD is pre-selected as the primary payment method. bKash, Nagad and SSLCommerz are shown as coming soon and are disabled by the API.
+3. COD is pre-selected as the primary payment method. UPI and cards are shown as coming soon and are disabled by the API.
 4. “Review order” mirrors the browser cart into the C API, then calls `/checkout/validate` for stock, delivery charge, coupon discount and the final total.
 5. “Place COD order” posts to `/orders` with an `Idempotency-Key`. The API reserves stock FEFO, clears the cart and returns the order. The success screen shows the order number and links signed-in customers to the order detail page.
 
-Free delivery inside Dhaka applies at BDT 3,000+; outside Dhaka the delivery fee is BDT 120. The API is the source of truth for every total; money is stored as integer paisa.
+Free delivery inside Kolkata applies at INR 3,000+; outside Kolkata the delivery fee is INR 120. The API is the source of truth for every total; money is stored as integer paisa.
 
 Guest checkout is first-class: no account is required. After placing an order, the confirmation screen links to `/[locale]/track-order` where the customer enters the order number and the phone/email used at checkout. `POST /orders/track` verifies that pair and returns the order items, status timeline, address and totals without a login.
 
@@ -78,6 +78,7 @@ What staff can do:
 
 - **Orders:** view the full order, customer, address, items, totals and timeline; print an A4 invoice or a COD shipping label; advance/cancel/return/refund statuses.
 - **Products:** create, edit, archive; edit bilingual copy, pricing, SEO, badges, highlights; create/deactivate variants; receive stock and adjust batches.
+- **Categories:** create, rename, reorder, activate/deactivate and delete categories; changes flow to the header, footer, shop filters, category pages and product editor.
 - **Inventory:** receive a batch, adjust quantities with a movement record, edit expiry dates, remove unused batches.
 - **Customers:** open the full profile with saved addresses, orders and reviews; edit contact details, status and role; send a one-click email.
 - **Reviews:** filter by product/status, approve/reject with an optional public reply, or delete.
@@ -89,8 +90,8 @@ Local development account created in this workspace:
 
 | Field | Value |
 |---|---|
-| Email | `admin@crosscart.local` |
-| Password | `CrossCart#Admin2026` |
+| Email | `admin@pinkaurawellness.in` |
+| Password | `PinkAura#Admin2026` |
 | Role | `admin` |
 
 This password is for local development only. To promote an account you already registered:
@@ -229,6 +230,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0002_auth_catalog.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0003_commerce_content.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0004_admin_control.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0005_remove_hero_offers.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0006_pink_aura_kolkata.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0007_kolkata_demo_data.sql
 ```
 
 ## API conventions
@@ -330,15 +333,15 @@ The backend source is the source of truth while the API is being finalized; see 
 
 - **Frontend:** `npm run lint`, `npm run typecheck` and `npm run build` pass; 102 routes are generated.
 - **Backend compile:** built successfully with GCC 16.2 (MSYS2 UCRT64) and Clang 23.1.6, and the complete API (including cart, commerce, recovery, content, engagement and admin modules) was compiled and linked with MSVC using `backend/build-msvc.cmd`.
-- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql`, `0003_commerce_content.sql`, `0004_admin_control.sql` and `0005_remove_hero_offers.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, one home offer).
+- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql`, `0003_commerce_content.sql`, `0004_admin_control.sql`, `0005_remove_hero_offers.sql`, `0006_pink_aura_kolkata.sql` and `0007_kolkata_demo_data.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, one home offer).
 - **API smoke:** **201 checks passed** across four suites:
   - `api_smoke.mjs` — 92 checks: health, catalog, content, auth/recovery, guest cart, merge, checkout, coupon, COD order/idempotency/cancel, public order tracking by phone/email, wishlist, reviews, payments, admin 403, newsletter, contact, CORS, logout.
   - `full_api_smoke.mjs` — 45 checks: commerce totals, stock decrement/restore, order detail/history, review and content flows.
   - `admin_flow_smoke.mjs` — 21 checks: delivered order transitions, verified review moderation, admin coupon create/list.
   - `admin_control_smoke.mjs` — 43 checks: order detail, product CRUD/variants, inventory receive/adjust, customer profile/update/email, review product filter, storefront settings, offers, pages and FAQs.
 - **Full-stack browser E2E:** the Next.js dev proxy routed `/api/v1/*` to the live C API. Login, account overview with real address/order data, profile save, address create, and session restoration after reload were verified in the browser with no console errors.
-- **Checkout E2E:** guest checkout (new address, `UITEST1129` coupon, outside-Dhaka delivery), signed-in checkout with a saved address, server totals, COD order placement and the success-to-order-detail link were exercised in the browser with no console errors. Orders `CC-261129-0041`, `-0042` and `-0043` were created.
-- **Guest checkout + public tracking E2E:** a fresh guest order (`CC-261129-0055`) was placed without signing in, then tracked from the success link using only the order number and phone number; items, status and timeline loaded with no console errors.
+- **Checkout E2E:** guest checkout (new address, `UITEST1129` coupon, outside-Kolkata delivery), signed-in checkout with a saved address, server totals, COD order placement and the success-to-order-detail link were exercised in the browser with no console errors. Orders `PA-261129-0041`, `-0042` and `-0043` were created.
+- **Guest checkout + public tracking E2E:** a fresh guest order (`PA-261129-0055`) was placed without signing in, then tracked from the success link using only the order number and phone number; items, status and timeline loaded with no console errors.
 - **Admin panel E2E:** customer access is rejected; staff sign-in opens the dashboard; order `pending → confirmed`, product price/status save, coupon creation and every admin tab were exercised in the browser with no console errors.
 - **Storefront SSR E2E:** home, shop, category, product detail and cart were re-checked after moving them to the API-backed SSR catalogue; API products appeared, an API product was added to the cart, and pages had no browser console errors.
 - **Extended admin control:** order detail/invoice/label, product/variant/inventory CRUD, customer profile/email, review filters/delete, offers/pages/FAQs and home-copy editing are implemented and live-tested by `admin_control_smoke.mjs` (43 checks).
@@ -349,7 +352,7 @@ Run the API smoke test yourself while the API is up:
 
 ```bash
 API_BASE_URL=http://127.0.0.1:8080/api/v1 node backend/tests/api_smoke.mjs
-ADMIN_EMAIL=admin@crosscart.local ADMIN_PASSWORD='CrossCart#Admin2026' \
+ADMIN_EMAIL=admin@pinkaurawellness.in ADMIN_PASSWORD='PinkAura#Admin2026' \
   API_BASE_URL=http://127.0.0.1:8080/api/v1 \
   node backend/tests/admin_control_smoke.mjs
 ```
@@ -374,7 +377,7 @@ Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.
 | 2 (done) | Category/product pages and catalog API; admin product/variant CRUD and storefront API-backed SSR catalogue; Cloudinary uploads remain external |
 | 3 (done) | Guest/user cart, cart merge, checkout validation, COD order placement, FEFO stock reservation/restock, order cancel, admin order status and the complete COD checkout UI |
 | 4 (done) | Wishlist, verified reviews with moderation/delete, coupon validation/admin, batches/expiry and full inventory control |
-| 5 (partial) | bKash/Nagad/SSLCommerz gateway integration and webhooks remain external; email sending works through SMTP when configured, otherwise queued |
+| 5 (partial) | UPI/cards/cards gateway integration and webhooks remain external; email sending works through SMTP when configured, otherwise queued |
 | 6 (partial) | Pages/offers/FAQs/home-copy editing is live; reports, settings UI and full audit-log viewer remain |
 | 7 | Hardening, load/security testing, production deploy |
 

@@ -134,7 +134,7 @@ function bdt(value: string, required = false) {
   const parsed = Number(value);
 
   if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new Error("Enter a valid BDT amount.");
+    throw new Error("Enter a valid INR amount.");
   }
 
   if (required && parsed <= 0) {
@@ -555,7 +555,7 @@ export function AdminProductEditor({
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[9.5px] font-semibold text-forest-deep">
-                    Selling price (BDT)
+                    Selling price (INR)
                   </span>
                   <input
                     value={form.price}
@@ -566,7 +566,7 @@ export function AdminProductEditor({
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[9.5px] font-semibold text-forest-deep">
-                    Compare at (BDT)
+                    Compare at (INR)
                   </span>
                   <input
                     value={form.compare_at_price}
@@ -857,7 +857,7 @@ export function AdminProductEditor({
                         </label>
                         <label className="block">
                           <span className="mb-0.5 block text-[8.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
-                            Price (BDT)
+                            Price (INR)
                           </span>
                           <input
                             value={String(variant.price / 100)}
@@ -933,7 +933,7 @@ export function AdminProductEditor({
                       className={inputClass}
                     />
                     <input
-                      placeholder="Price BDT"
+                      placeholder="Price INR"
                       value={variantDraft.price}
                       onChange={(event) =>
                         setVariantDraft({ ...variantDraft, price: event.target.value })
@@ -942,7 +942,7 @@ export function AdminProductEditor({
                       className={inputClass}
                     />
                     <input
-                      placeholder="Compare BDT"
+                      placeholder="Compare INR"
                       value={variantDraft.compare}
                       onChange={(event) =>
                         setVariantDraft({ ...variantDraft, compare: event.target.value })

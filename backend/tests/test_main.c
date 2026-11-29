@@ -104,21 +104,21 @@ static void test_phone_normalization(void)
 {
     char output[16];
 
-    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("01712345678", output, sizeof output));
-    TEST_ASSERT_EQUAL_STRING("+8801712345678", output);
+    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("9830012345", output, sizeof output));
+    TEST_ASSERT_EQUAL_STRING("+919830012345", output);
 
-    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("8801712345678", output, sizeof output));
-    TEST_ASSERT_EQUAL_STRING("+8801712345678", output);
+    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("919830012345", output, sizeof output));
+    TEST_ASSERT_EQUAL_STRING("+919830012345", output);
 
-    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("+880 171-234-5678", output, sizeof output));
-    TEST_ASSERT_EQUAL_STRING("+8801712345678", output);
+    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("+91 98300-12345", output, sizeof output));
+    TEST_ASSERT_EQUAL_STRING("+919830012345", output);
 
-    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("(017) 1234 5678", output, sizeof output));
-    TEST_ASSERT_EQUAL_STRING("+8801712345678", output);
+    TEST_ASSERT_EQUAL_INT(0, cc_normalize_phone("(098) 3001 2345", output, sizeof output));
+    TEST_ASSERT_EQUAL_STRING("+919830012345", output);
 
-    TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("01212345678", output, sizeof output));
-    TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("0171234567", output, sizeof output));
-    TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("01712abc678", output, sizeof output));
+    TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("5123456789", output, sizeof output));
+    TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("983001234", output, sizeof output));
+    TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("98300abc45", output, sizeof output));
     TEST_ASSERT_EQUAL_INT(-1, cc_normalize_phone("", output, sizeof output));
 }
 

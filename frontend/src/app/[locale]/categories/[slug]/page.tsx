@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronRight, PackageSearch } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { categoryIconMap } from "@/components/category-cards";
@@ -9,8 +9,12 @@ import { NewsletterSection } from "@/components/home/newsletter-section";
 import { PageHero } from "@/components/page-hero";
 import { ProductCard } from "@/components/product-card";
 import { Link } from "@/i18n/navigation";
-import { getStoreProducts } from "@/lib/catalog-api";
-import { categories, getCategory } from "@/lib/catalog";
+import {
+  getStoreCategories,
+  getStoreCategory,
+  getStoreProducts,
+} from "@/lib/catalog-api";
+import { categories, type Locale } from "@/lib/catalog";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -26,23 +30,23 @@ export async function generateMetadata({
   params,
 }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const category = getCategory(slug);
+  const category = await getStoreCategory(slug);
+  const locale = (await getLocale()) as Locale;
 
   if (!category) {
     return { title: "Category not found" };
   }
 
-  const categoriesT = await getTranslations("Categories");
-
   return {
-    title: categoriesT(`items.${category.slug}.name`),
-    description: categoriesT(`items.${category.slug}.description`),
+    title: category.name[locale],
+    description: category.description[locale],
   };
 }
 
 async function CategoryContent({ params }: CategoryPageProps) {
   const { slug } = await params;
-  const category = getCategory(slug);
+  const category = await getStoreCategory(slug);
+  const locale = (await getLocale()) as Locale;
 
   if (!category) {
     notFound();
@@ -54,23 +58,26 @@ async function CategoryContent({ params }: CategoryPageProps) {
 
   const items = await getStoreProducts({ category: category.slug, limit: 100 });
   const allProducts = await getStoreProducts({ limit: 100 });
+  const allCategories = await getStoreCategories();
   const suggestions = allProducts
     .filter((product) => product.category !== category.slug)
     .slice(0, 4);
-  const Icon = categoryIconMap[category.icon];
-  const otherCategories = categories.filter((item) => item.slug !== category.slug);
+  const Icon = categoryIconMap[category.icon] ?? categoryIconMap.wellness;
+  const otherCategories = allCategories.filter(
+    (item) => item.slug !== category.slug,
+  );
 
   return (
     <>
       <PageHero
         className={cn("bg-gradient-to-br", category.gradient)}
         eyebrow={categoriesT("eyebrow")}
-        title={categoriesT(`items.${category.slug}.name`)}
-        description={categoriesT(`items.${category.slug}.description`)}
+        title={category.name[locale]}
+        description={category.description[locale]}
         crumbs={[
           { label: navT("home"), href: "/" },
           { label: navT("categories"), href: "/categories" },
-          { label: categoriesT(`items.${category.slug}.name`) },
+          { label: category.name[locale] },
         ]}
         action={
           <div className="flex items-center gap-3 rounded-2xl border border-white/60 bg-white/50 px-4 py-2.5 shadow-xs backdrop-blur-sm">
@@ -82,7 +89,7 @@ async function CategoryContent({ params }: CategoryPageProps) {
                 {categoriesT("productCount", { count: items.length })}
               </p>
               <p className="mt-0.5 text-[11px] font-semibold text-forest-deep">
-                Cross Cart
+                Pink Aura Wellness
               </p>
             </div>
           </div>
@@ -151,7 +158,7 @@ async function CategoryContent({ params }: CategoryPageProps) {
                   href={`/categories/${item.slug}`}
                   className="rounded-full border border-border/80 bg-card px-3.5 py-1.5 text-[11px] font-semibold text-forest/70 transition-colors hover:border-forest/30 hover:text-forest"
                 >
-                  {categoriesT(`items.${item.slug}.name`)}
+                  {item.name[locale]}
                 </Link>
               ))}
             </div>

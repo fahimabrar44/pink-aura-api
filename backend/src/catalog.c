@@ -177,7 +177,7 @@ static json_object *product_summary_json(const PGresult *result, int row)
         json_object_new_boolean(stock_available > 0)
     );
     cc_api_add_pg_string(product, "image_url", result, row, 20);
-    json_object_object_add(product, "currency", json_object_new_string("BDT"));
+    json_object_object_add(product, "currency", json_object_new_string("INR"));
 
     return product;
 }
@@ -803,7 +803,7 @@ static int handle_product_detail(
         json_object_object_add(product, "category", category);
     }
 
-    json_object_object_add(product, "currency", json_object_new_string("BDT"));
+    json_object_object_add(product, "currency", json_object_new_string("INR"));
 
     PQclear(result);
 

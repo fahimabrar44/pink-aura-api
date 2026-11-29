@@ -1,6 +1,7 @@
 #include "admin_extra.h"
 
 #include "admin_catalog_extra.h"
+#include "admin_category_extra.h"
 #include "admin_content_extra.h"
 #include "admin_customer_extra.h"
 #include "admin_order_extra.h"
@@ -28,6 +29,12 @@ int cc_admin_extra_dispatch(
     }
 
     result = cc_admin_catalog_dispatch(conn, db, context, role, suffix);
+
+    if (result != -2) {
+        return result;
+    }
+
+    result = cc_admin_category_dispatch(conn, db, context, suffix);
 
     if (result != -2) {
         return result;

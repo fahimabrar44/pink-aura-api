@@ -1,7 +1,7 @@
 const base = process.env.API_BASE_URL ?? "http://127.0.0.1:8080/api/v1";
 const stamp = Date.now();
 const email = `api-smoke-${stamp}@example.com`;
-const phone = `017${String(stamp).slice(-8)}`;
+const phone = `98${String(stamp).slice(-8)}`;
 const password = "CrossCart#12345";
 
 let cookies = "";
@@ -103,7 +103,7 @@ async function main() {
 
   {
     const { response, data } = await request("/meta");
-    check(response.status === 200 && data?.currency === "BDT", "meta");
+    check(response.status === 200 && data?.currency === "INR", "meta");
   }
 
   {
@@ -162,7 +162,7 @@ async function main() {
     check(response.status === 201, "register 201", `${response.status} ${JSON.stringify(data)}`);
     check(typeof data?.access_token === "string" && data.access_token.length > 20, "register access token");
     check(data?.user?.email === email, "register user email");
-    check(data?.user?.phone === `+880${phone.slice(1)}`, "register phone normalized");
+    check(data?.user?.phone === `+91${phone}`, "register phone normalized");
     check(cookies.includes("cc_refresh="), "refresh cookie set");
     check(cookies.includes("cc_session="), "session hint cookie set");
     accessToken = data.access_token;
@@ -204,9 +204,9 @@ async function main() {
         label: "Home",
         recipient: "API Smoke Updated",
         phone,
-        division: "Dhaka",
-        district: "Dhaka",
-        thana: "Dhanmondi",
+        division: "West Bengal",
+        district: "Kolkata",
+        thana: "Ballygunge",
         address_line: "House 12, Road 5",
         postcode: "1205",
         is_default: true,
@@ -308,7 +308,7 @@ async function main() {
       },
     });
     check(response.status === 201, "COD order created", `${response.status} ${JSON.stringify(data)}`);
-    check(/^CC-\d{6}-\d{4,}$/.test(data?.order?.order_number ?? ""), "order number format");
+    check(/^PA-\d{6}-\d{4,}$/.test(data?.order?.order_number ?? ""), "order number format");
     check(data.order.status === "pending" && data.order.payment_provider === "cod", "order pending COD");
     check(data.order.items?.length === 1 && data.order.payments?.length === 1, "order items and payment");
     orderId = data.order.id;
@@ -394,8 +394,8 @@ async function main() {
     const methods = await request("/payments/methods");
     check(methods.response.status === 200 && Array.isArray(methods.data?.methods), "payment methods 200");
     const cod = methods.data.methods.find((method) => method.id === "cod");
-    const bkash = methods.data.methods.find((method) => method.id === "bkash");
-    check(cod?.enabled === true && bkash?.enabled === false, "COD live, bKash disabled");
+    const upi = methods.data.methods.find((method) => method.id === "upi");
+    check(cod?.enabled === true && upi?.enabled === false, "COD live, UPI disabled");
 
     const forbidden = await request("/admin/dashboard", { token: accessToken });
     check(forbidden.response.status === 403, "admin dashboard forbidden for customer");
@@ -417,7 +417,7 @@ async function main() {
         email,
         phone,
         subject: "API verification",
-        message: "This is an automated backend smoke test for Cross Cart.",
+        message: "This is an automated backend smoke test for Pink Aura Wellness.",
       },
     });
     check(response.status === 201 && typeof data?.message === "string", "contact submit");
@@ -497,7 +497,7 @@ async function main() {
 
   {
     const recoveryEmail = `api-recovery-${stamp}@example.com`;
-    const recoveryPhone = `018${String(stamp).slice(-8)}`;
+    const recoveryPhone = `97${String(stamp).slice(-8)}`;
     const recoveryPassword = "Recovery#12345";
     const newPassword = "Recovery#67890";
 

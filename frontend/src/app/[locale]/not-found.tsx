@@ -37,7 +37,7 @@ export default function NotFound() {
           className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-forest/20 px-6 text-xs font-semibold text-forest transition-colors hover:bg-forest/5"
         >
           <Home className="size-3.5" />
-          Cross Cart
+          Pink Aura Wellness
         </Link>
       </div>
     </div>

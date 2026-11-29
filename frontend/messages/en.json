@@ -1,10 +1,10 @@
 {
   "Metadata": {
-    "title": "Cross Cart — Health, Beauty & Wellness",
-    "description": "Bangladesh's trusted health and beauty store. Vitamins, supplements and skincare—100% authentic, cash on delivery, nationwide shipping."
+    "title": "Pink Aura Wellness — Health, Beauty & Wellness",
+    "description": "Kolkata's trusted wellness and beauty boutique. Authentic vitamins, supplements and skincare—cash on delivery across India."
   },
   "Announcement": {
-    "message": "Free delivery inside Dhaka on orders over ৳3,000 • 100% authentic products"
+    "message": "Free delivery across India on orders over ₹1,499 • 100% authentic products"
   },
   "Nav": {
     "home": "Home",
@@ -23,18 +23,18 @@
     "cartWithCount": "{count, plural, one {Cart, # item} other {Cart, # items}}",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "brandTagline": "Health • Beauty • Wellness"
+    "brandTagline": "Wellness • Beauty"
   },
   "LocaleSwitcher": {
     "label": "Change language"
   },
   "Hero": {
-    "eyebrow": "Bangladesh's trusted health & beauty store",
-    "titleLine1": "Everyday wellness,",
-    "titleLine2": "delivered with care.",
-    "description": "Trusted vitamins, supplements and skincare—all in one place. 100% authentic, cash on delivery, delivered nationwide.",
+    "eyebrow": "Kolkata's trusted wellness & beauty boutique",
+    "titleLine1": "Your daily ritual,",
+    "titleLine2": "beautifully considered.",
+    "description": "Authentic vitamins, supplements and skincare—curated in Kolkata and delivered across India. Cash on delivery available.",
     "primaryCta": "Start shopping",
-    "secondaryCta": "Why Cross Cart",
+    "secondaryCta": "Why Pink Aura",
     "featuredLabel": "This week's bestseller",
     "featuredCta": "View details",
     "socialProof": "{rating}/5 · {count}+ verified reviews",
@@ -49,11 +49,11 @@
       },
       "cod": {
         "title": "Cash on delivery",
-        "description": "Pay when your parcel arrives, anywhere in Bangladesh"
+        "description": "Pay when your parcel arrives, anywhere in India"
       },
       "delivery": {
-        "title": "Nationwide delivery",
-        "description": "1–2 days in Dhaka, 2–4 days everywhere else"
+        "title": "Pan-India delivery",
+        "description": "1–2 days in Kolkata, 2–5 days across India"
       },
       "returns": {
         "title": "7-day returns",
@@ -110,7 +110,7 @@
     "registerTitle": "Create your account",
     "registerSubtitle": "Open an account with either your email or phone number.",
     "identifier": "Email or phone number",
-    "identifierPlaceholder": "you@example.com or 01XXXXXXXXX",
+    "identifierPlaceholder": "you@example.com or 98300 12345",
     "email": "Email",
     "phone": "Phone number",
     "emailOptional": "Email (optional)",
@@ -124,7 +124,7 @@
     "signingIn": "Signing in...",
     "createAccount": "Create account",
     "creatingAccount": "Creating account...",
-    "noAccount": "New to Cross Cart?",
+    "noAccount": "New to Pink Aura?",
     "haveAccount": "Already have an account?",
     "registerCta": "Create an account",
     "loginCta": "Sign in",
@@ -225,9 +225,9 @@
     "addressLabel": "Label",
     "recipient": "Recipient name",
     "addressPhone": "Phone number",
-    "division": "Division",
-    "district": "District",
-    "thana": "Thana / area",
+    "division": "State",
+    "district": "City / District",
+    "thana": "Area / locality",
     "addressLine": "Full address",
     "postcode": "Postcode (optional)",
     "setDefault": "Set as default address",
@@ -279,7 +279,7 @@
     "channelsTitle": "Reach us directly",
     "addressLabel": "Address",
     "hoursTitle": "Support hours",
-    "hours": "Sat–Thu, 10:00 am – 8:00 pm",
+    "hours": "Mon–Sat, 10:00 am – 8:00 pm",
     "responseNote": "We usually reply within one working day.",
     "faqTitle": "Looking for a quick answer?",
     "faqDescription": "You'll find answers to common questions on our FAQ page.",
@@ -299,9 +299,9 @@
     "outOfStock": "Out of stock"
   },
   "Story": {
-    "eyebrow": "Why Cross Cart?",
-    "title": "Taking care of yourself should feel simple",
-    "description": "You shouldn't have to visit ten different places to find the right supplement or skincare. Cross Cart brings verified products, clear information and your preferred payment together under one roof.",
+    "eyebrow": "Why Pink Aura?",
+    "title": "Self-care should feel like a ritual",
+    "description": "Pink Aura brings verified supplements, skincare and everyday wellness together—curated in Kolkata, with clear information and honest advice for your whole routine.",
     "points": {
       "quality": {
         "title": "Verified quality",
@@ -313,7 +313,7 @@
       },
       "convenience": {
         "title": "On your terms",
-        "description": "Cash on delivery today; bKash, Nagad and card payments coming soon."
+        "description": "Cash on delivery today; UPI and card payments coming soon."
       }
     },
     "cta": "Shop now"
@@ -326,23 +326,23 @@
     "items": {
       "one": {
         "quote": "Authentic products, fast delivery and cash on delivery—a genuinely great experience from start to finish.",
-        "name": "Nusrat Jahan",
-        "location": "Dhanmondi, Dhaka"
+        "name": "Ananya Sen",
+        "location": "Ballygunge, Kolkata"
       },
       "two": {
         "quote": "The serum's ingredients and usage are explained so clearly. That transparency is what won me over.",
-        "name": "Sadia Islam",
-        "location": "Sylhet"
+        "name": "Ritika Ghosh",
+        "location": "Salt Lake, Kolkata"
       },
       "three": {
-        "quote": "My order reached Chattogram within two days, and the packaging was so thoughtfully done.",
-        "name": "Tanvir Ahmed",
-        "location": "Chattogram"
+        "quote": "My order reached New Town within two days, and the packaging felt so thoughtfully done.",
+        "name": "Arjun Mehta",
+        "location": "New Town, Kolkata"
       }
     }
   },
   "Newsletter": {
-    "eyebrow": "The Cross Cart Club",
+    "eyebrow": "The Pink Aura Circle",
     "title": "New arrivals and offers, first",
     "description": "Weekly wellness tips, exclusive discounts and launch news—straight to your inbox.",
     "placeholder": "Your email address",
@@ -353,7 +353,7 @@
     "note": "No spam, ever. Unsubscribe at any time."
   },
   "Footer": {
-    "description": "Bangladesh's trusted health and beauty store. Everyday wellness, delivered to your door.",
+    "description": "Kolkata's trusted wellness and beauty boutique. Considered essentials, delivered across India.",
     "shopTitle": "Shop",
     "helpTitle": "Help",
     "companyTitle": "Company",
@@ -374,19 +374,18 @@
       "trackOrder": "Track order",
       "terms": "Terms of service"
     },
-    "address": "House 12, Road 5, Dhanmondi, Dhaka 1205",
-    "phone": "+880 1700-000000",
-    "email": "hello@crosscart.com.bd",
+    "address": "22A Sarat Bose Road, Ballygunge, Kolkata 700020",
+    "phone": "+91 98300 12345",
+    "email": "hello@pinkaurawellness.in",
     "paymentsTitle": "Payments",
     "payments": {
       "cod": "Cash on delivery",
-      "bkash": "bKash",
-      "nagad": "Nagad",
-      "ssl": "SSLCommerz"
+      "upi": "UPI",
+      "card": "Cards"
     },
     "comingSoon": "Coming soon",
     "rights": "All rights reserved.",
-    "madeIn": "Made for Bangladesh, with love."
+    "madeIn": "Made in Kolkata, with love."
   },
   "Shop": {
     "eyebrow": "Shop",
@@ -412,7 +411,7 @@
     "added": "Added to cart",
     "buyNow": "Buy now",
     "codNote": "Cash on delivery available",
-    "deliveryNote": "Delivered in 1–2 days in Dhaka",
+    "deliveryNote": "Delivered in 1–2 days in Kolkata",
     "returnNote": "Easy 7-day returns",
     "highlightsTitle": "Why you'll love it",
     "detailsTitle": "Details",
@@ -459,7 +458,7 @@
   "Checkout": {
     "eyebrow": "Checkout",
     "title": "Complete your order",
-    "description": "Cash on delivery is available across Bangladesh. Confirm your details and pay when your parcel arrives.",
+    "description": "Cash on delivery is available across India. Confirm your details and pay when your parcel arrives.",
     "steps": {
       "address": {
         "title": "Delivery details",
@@ -497,7 +496,7 @@
     "codDescription": "Pay the courier in cash when your order arrives.",
     "recommended": "Recommended",
     "comingSoon": "Coming soon",
-    "gatewayNote": "bKash, Nagad and SSLCommerz are coming soon. Cash on delivery is available now.",
+    "gatewayNote": "UPI and card payments are coming soon. Cash on delivery is available now.",
     "couponTitle": "Coupon",
     "couponPlaceholder": "Enter coupon code",
     "couponHint": "The discount is applied on the review step.",
@@ -531,13 +530,13 @@
     "trackOrderNote": "Save your order number. You can track this order with your phone or email — no sign-in needed.",
     "guestNote": "No account needed. You can place this order as a guest; we'll use your email and phone for updates.",
     "requiredFields": "Please complete all required delivery fields.",
-    "invalidPhone": "Enter a valid Bangladeshi mobile number.",
+    "invalidPhone": "Enter a valid Indian mobile number.",
     "invalidEmail": "Enter a valid email address.",
     "genericError": "Something went wrong. Please try again.",
     "stockError": "One or more items are out of stock. Update your cart and try again.",
     "cartSyncError": "We could not prepare your cart. Please try again.",
     "secureNote": "Your details are only used to deliver this order.",
-    "deliveryTime": "Delivery in 1–2 days inside Dhaka, 2–4 days elsewhere."
+    "deliveryTime": "Delivery in 1–2 days in Kolkata, 2–5 days elsewhere in India."
   },
   "TrackOrder": {
     "eyebrow": "Order tracking",
@@ -545,7 +544,7 @@
     "description": "Enter your order number and the phone number or email you used at checkout. No sign-in needed.",
     "orderNumber": "Order number",
     "contact": "Phone or email",
-    "contactPlaceholder": "01XXXXXXXXX or you@example.com",
+    "contactPlaceholder": "98300 12345 or you@example.com",
     "track": "Track order",
     "tracking": "Looking up...",
     "required": "Enter your order number and phone/email.",

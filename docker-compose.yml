@@ -43,7 +43,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM: ${MAIL_FROM:-Cross Cart <no-reply@crosscart.local>}
+      MAIL_FROM: ${MAIL_FROM:-Pink Aura Wellness <no-reply@pinkaurawellness.in>}
     depends_on:
       postgres:
         condition: service_healthy

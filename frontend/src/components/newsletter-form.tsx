@@ -79,7 +79,7 @@ export function NewsletterForm() {
         <button
           type="submit"
           disabled={status === "submitting"}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-gold px-5 text-[13px] font-bold text-forest-deep transition-colors hover:bg-[#e6b95c] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cream/50 disabled:cursor-wait disabled:opacity-70 sm:h-12 sm:px-6"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-gold px-5 text-[13px] font-bold text-forest-deep transition-colors hover:bg-[#a45f6a] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-cream/50 disabled:cursor-wait disabled:opacity-70 sm:h-12 sm:px-6"
         >
           {status === "submitting" ? (
             <Loader2 className="size-4 animate-spin" />
@@ -98,7 +98,7 @@ export function NewsletterForm() {
           </p>
         ) : null}
         {status === "error" ? (
-          <p className="mt-1.5 text-[11px] text-[#f0b4a0]">{error}</p>
+          <p className="mt-1.5 text-[11px] text-[#f8c8d6]">{error}</p>
         ) : null}
       </div>
 

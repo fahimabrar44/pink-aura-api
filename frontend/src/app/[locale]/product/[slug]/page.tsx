@@ -19,13 +19,12 @@ import { ProductVisual } from "@/components/product-visual";
 import { SectionHeading } from "@/components/section-heading";
 import { Link } from "@/i18n/navigation";
 import {
-  getCategory,
   getRelatedProducts,
   products,
   type Locale,
   type Product,
 } from "@/lib/catalog";
-import { getStoreProduct } from "@/lib/catalog-api";
+import { getStoreCategory, getStoreProduct } from "@/lib/catalog-api";
 import { discountPercent, formatPrice, formatRating } from "@/lib/format";
 import { container } from "@/lib/styles";
 
@@ -100,7 +99,11 @@ async function ProductContent({ params }: ProductPageProps) {
   const t = await getTranslations("Product");
   const productT = await getTranslations("Products");
   const heroT = await getTranslations("Hero");
-  const category = getCategory(product.category);
+  const category = await getStoreCategory(product.category);
+  const categoryName =
+    product.categoryName?.[locale] ??
+    category?.name[locale] ??
+    product.category;
   const discount = discountPercent(product.price, product.compareAtPrice);
   const related = getRelatedProducts(product, 3);
 
@@ -128,10 +131,10 @@ async function ProductContent({ params }: ProductPageProps) {
             <>
               <ChevronRight className="size-3 text-muted-foreground/50" />
               <Link
-                href={`/categories/${category.slug}`}
+                href={`/categories/${product.category}`}
                 className="transition-colors hover:text-forest"
               >
-                {category.name[locale]}
+                {categoryName}
               </Link>
             </>
           ) : null}
@@ -178,10 +181,10 @@ async function ProductContent({ params }: ProductPageProps) {
             <div className="flex flex-wrap items-center gap-2">
               {category ? (
                 <Link
-                  href={`/categories/${category.slug}`}
+                  href={`/categories/${product.category}`}
                   className="rounded-full bg-forest/8 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-forest transition-colors hover:bg-forest/15"
                 >
-                  {category.name[locale]}
+                  {categoryName}
                 </Link>
               ) : null}
               {product.badge ? (
@@ -202,7 +205,7 @@ async function ProductContent({ params }: ProductPageProps) {
             </p>
 
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-2xl font-bold text-forest sm:text-3xl">
+              <span className="text-2xl font-bold text-forest-deep sm:text-3xl">
                 {formatPrice(product.price, locale)}
               </span>
               {product.compareAtPrice ? (
@@ -256,7 +259,7 @@ async function ProductContent({ params }: ProductPageProps) {
         {related.length > 0 ? (
           <section className="mt-16 border-t border-border/70 pt-10 sm:mt-20">
             <SectionHeading
-              eyebrow={category?.name[locale] ?? productT("eyebrow")}
+              eyebrow={categoryName ?? productT("eyebrow")}
               title={t("relatedTitle")}
             />
             <div className="mt-7 grid grid-cols-2 gap-3 gap-y-6 md:grid-cols-3 md:gap-4">

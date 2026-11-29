@@ -209,7 +209,7 @@ export function AccountOverview() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               href="/contact"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-4 text-[10px] font-bold uppercase tracking-[0.08em] text-forest-deep hover:bg-[#e6b95c]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-4 text-[10px] font-bold uppercase tracking-[0.08em] text-forest-deep hover:bg-[#a45f6a]"
             >
               <Phone className="size-3.5" />
               {t("supportCta")}

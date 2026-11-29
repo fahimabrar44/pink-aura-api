@@ -133,7 +133,7 @@ export type OrderSummary = {
   payment_status: string;
   payment_provider: string | null;
   total: number;
-  currency: "BDT";
+  currency: "INR";
   items_count: number;
   placed_at: string;
 };
@@ -183,11 +183,11 @@ export type ApiCart = {
   items: CartItem[];
   item_count: number;
   subtotal: number;
-  currency: "BDT";
+  currency: "INR";
 };
 
 export type PaymentMethod = {
-  id: "cod" | "bkash" | "nagad" | "sslcommerz" | string;
+  id: "cod" | "upi" | "card" | string;
   label: string;
   enabled: boolean;
   available: boolean;
@@ -207,7 +207,7 @@ export type CheckoutValidation = {
   discount: number;
   total: number;
   issues: CheckoutIssue[];
-  currency: "BDT";
+  currency: "INR";
   free_shipping: boolean;
 };
 
@@ -251,7 +251,7 @@ export type AdminOrder = {
   payment_status: string;
   payment_provider: string | null;
   total: number;
-  currency: "BDT";
+  currency: "INR";
   customer_name: string;
   customer_email: string | null;
   customer_phone: string | null;
@@ -272,6 +272,21 @@ export type AdminProduct = {
   review_count: number;
   stock_available: number;
   created_at: string;
+};
+
+export type AdminCategory = {
+  id: string;
+  slug: string;
+  name_bn: string;
+  name_en: string;
+  description_bn: string;
+  description_en: string;
+  image_url: string;
+  sort_order: number;
+  is_active: boolean;
+  product_count: number;
+  created_at: string;
+  updated_at: string;
 };
 
 export type AdminCustomer = {

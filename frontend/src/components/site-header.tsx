@@ -9,7 +9,7 @@ import { useCart } from "@/components/cart/cart-store";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-store";
-import { categories, type Locale } from "@/lib/catalog";
+import type { Category, Locale } from "@/lib/catalog";
 import { formatNumber } from "@/lib/format";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -22,12 +22,18 @@ const navItems = [
   { key: "contact", href: "/contact" },
 ] as const;
 
-export function SiteHeader({ announcement }: { announcement?: string }) {
+export function SiteHeader({
+  announcement,
+  categories,
+}: {
+  announcement?: string;
+  categories: Category[];
+}) {
   const t = useTranslations("Header");
   const navT = useTranslations("Nav");
   const categoryT = useTranslations("Categories");
   const announcementT = useTranslations("Announcement");
-  const locale = useLocale();
+  const locale = useLocale() as Locale;
   const pathname = usePathname();
   const { count, hydrated } = useCart();
   const { status, user } = useAuth();
@@ -281,7 +287,7 @@ export function SiteHeader({ announcement }: { announcement?: string }) {
                       onClick={() => setOpen(false)}
                       className="rounded-xl border border-border/70 bg-card px-3 py-2.5 text-xs font-semibold text-forest/80 transition-colors hover:border-forest/25 hover:text-forest"
                     >
-                      {categoryT(`items.${category.slug}.name`)}
+                      {category.name[locale]}
                     </Link>
                   ))}
                 </div>

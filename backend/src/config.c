@@ -81,10 +81,10 @@ static void load_smtp_config(cc_config *config)
             "MAIL_FROM",
             config->mail_from,
             sizeof config->mail_from,
-            "Cross Cart <no-reply@crosscart.local>"
+            "Pink Aura Wellness <no-reply@pinkaurawellness.in>"
         )
         != 0) {
-        (void)cc_strlcpy(config->mail_from, "Cross Cart <no-reply@crosscart.local>", sizeof config->mail_from);
+        (void)cc_strlcpy(config->mail_from, "Pink Aura Wellness <no-reply@pinkaurawellness.in>", sizeof config->mail_from);
     }
 
     if (config->smtp_url[0] != '\0') {

@@ -281,6 +281,56 @@ async function main() {
   const faqDelete = await req(`/admin/faqs/${faqId}`, { method: "DELETE" });
   check(faqDelete.response.status === 204, "FAQ delete");
 
+  const categorySlug = `smoke-category-${stamp}`;
+  const categoryCreate = await req("/admin/categories", {
+    method: "POST",
+    body: {
+      slug: categorySlug,
+      name_bn: "স্মোক ক্যাটাগরি",
+      name_en: "Smoke Category",
+      description_bn: "পরীক্ষামূলক ক্যাটাগরি",
+      description_en: "Test category",
+      sort_order: 99,
+    },
+  });
+  check(categoryCreate.response.status === 201, "category create");
+  const smokeCategoryId = categoryCreate.data.category?.id;
+  check(Boolean(smokeCategoryId), "category create id");
+
+  const categoryList = await req("/admin/categories");
+  check(categoryList.response.status === 200, "category list");
+  check(
+    categoryList.data.categories?.some((item) => item.id === smokeCategoryId),
+    "category appears in list",
+  );
+
+  const categoryUpdate = await req(`/admin/categories/${smokeCategoryId}`, {
+    method: "PATCH",
+    body: { name_en: "Smoke Category Updated", is_active: false },
+  });
+  check(categoryUpdate.response.status === 200, "category update");
+  check(
+    categoryUpdate.data.category?.name_en === "Smoke Category Updated",
+    "category name update",
+  );
+  check(categoryUpdate.data.category?.is_active === false, "category deactivate");
+
+  const categoryDelete = await req(`/admin/categories/${smokeCategoryId}`, {
+    method: "DELETE",
+  });
+  check(categoryDelete.response.status === 204, "category delete");
+
+  const populatedCategory = categoryList.data.categories?.find(
+    (item) => item.product_count > 0,
+  );
+  if (populatedCategory) {
+    const blockedDelete = await req(
+      `/admin/categories/${populatedCategory.id}`,
+      { method: "DELETE" },
+    );
+    check(blockedDelete.response.status === 409, "category with products blocked");
+  }
+
   const customers = await req("/admin/customers?limit=1");
   check(customers.response.status === 200, "admin customer list");
   if (customers.data.customers?.length) {
@@ -301,7 +351,7 @@ async function main() {
       const mail = await req(`/admin/customers/${customerId}/email`, {
         method: "POST",
         body: {
-          subject: "Cross Cart admin smoke",
+          subject: "Pink Aura Wellness admin smoke",
           body: "This is an admin control smoke test message.",
         },
       });

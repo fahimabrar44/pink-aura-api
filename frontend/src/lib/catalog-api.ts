@@ -1,14 +1,14 @@
 import {
   categories,
   products as localProducts,
-  type CategorySlug,
+  type Category,
   type Product,
   type ProductBadge,
   type ProductKind,
   type ProductTone,
 } from "@/lib/catalog";
 
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 type ApiLocalized = {
   bn?: string;
@@ -40,6 +40,15 @@ type ApiProduct = {
   in_stock: boolean;
 };
 
+type ApiCategory = {
+  slug: string;
+  name: ApiLocalized;
+  description: ApiLocalized;
+  image_url: string | null;
+  sort_order: number;
+  product_count: number;
+};
+
 const tones: ProductTone[] = ["sage", "rose", "amber", "sky", "lavender"];
 const kinds: ProductKind[] = ["bottle", "jar", "tube", "pouch", "dropper"];
 
@@ -47,14 +56,8 @@ function localeValue(value: ApiLocalized | undefined, fallback = ""): string {
   return value?.bn || value?.en || fallback;
 }
 
-function knownCategory(value: string): CategorySlug {
-  return categories.some((category) => category.slug === value)
-    ? (value as CategorySlug)
-    : "wellness";
-}
-
 function mapProduct(product: ApiProduct): Product {
-  const category = knownCategory(product.category.slug);
+  const category = product.category?.slug ?? "wellness";
   const tone = tones.includes(product.tone as ProductTone)
     ? (product.tone as ProductTone)
     : "sage";
@@ -69,6 +72,14 @@ function mapProduct(product: ApiProduct): Product {
   return {
     slug: product.slug,
     category,
+    categoryName: {
+      bn: localeValue(product.category?.name, product.category?.slug ?? category),
+      en:
+        product.category?.name?.en ||
+        product.category?.name?.bn ||
+        product.category?.slug ||
+        category,
+    },
     name: {
       bn: localeValue(product.name, product.slug),
       en: product.name?.en || product.name?.bn || product.slug,
@@ -153,6 +164,7 @@ export async function getStoreProducts(options: {
 } = {}): Promise<Product[]> {
   "use cache";
   cacheLife("minutes");
+  cacheTag("store-products");
 
   const base = apiBase();
 
@@ -171,7 +183,7 @@ export async function getStoreProducts(options: {
 
   try {
     const response = await fetch(`${base}/products?${params.toString()}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["store-products"] },
     });
 
     if (!response.ok) {
@@ -202,7 +214,7 @@ export async function getStoreProduct(slug: string): Promise<Product | undefined
 
   try {
     const response = await fetch(`${base}/products/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ["store-products"] },
     });
 
     if (!response.ok) {
@@ -219,4 +231,70 @@ export async function getStoreProduct(slug: string): Promise<Product | undefined
   } catch {
     return localProducts.find((product) => product.slug === slug);
   }
+}
+
+function mapCategory(category: ApiCategory): Category {
+  const local = categories.find((item) => item.slug === category.slug);
+
+  return {
+    slug: category.slug,
+    name: {
+      bn: localeValue(category.name, local?.name.bn ?? category.slug),
+      en: category.name?.en || category.name?.bn || local?.name.en || category.slug,
+    },
+    description: {
+      bn: localeValue(category.description, local?.description.bn ?? ""),
+      en:
+        category.description?.en ||
+        category.description?.bn ||
+        local?.description.en ||
+        "",
+    },
+    icon: local?.icon ?? "wellness",
+    gradient: local?.gradient ?? "from-[#f6dbe3] to-[#fdf2f5]",
+    productCount: Number(category.product_count) || 0,
+  };
+}
+
+export async function getStoreCategories(): Promise<Category[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store-categories");
+
+  const base = apiBase();
+
+  if (!base) {
+    return categories;
+  }
+
+  try {
+    const response = await fetch(`${base}/categories`, {
+      next: { revalidate: 60, tags: ["store-categories"] },
+    });
+
+    if (!response.ok) {
+      return categories;
+    }
+
+    const payload = (await response.json()) as { categories?: ApiCategory[] };
+
+    if (!Array.isArray(payload.categories)) {
+      return categories;
+    }
+
+    return payload.categories.map(mapCategory);
+  } catch {
+    return categories;
+  }
+}
+
+export async function getStoreCategory(
+  slug: string,
+): Promise<Category | undefined> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("store-categories");
+
+  const all = await getStoreCategories();
+  return all.find((category) => category.slug === slug);
 }

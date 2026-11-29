@@ -1,4 +1,4 @@
--- Cross Cart — commerce queue, storefront content and coupon seeds
+-- Pink Aura Wellness — commerce queue, storefront content and coupon seeds
 -- PostgreSQL 16+
 --
 -- Additive migration: no existing row is deleted or rewritten destructively.
@@ -67,7 +67,7 @@ INSERT INTO faqs (id, category, question, answer_md, sort_order, is_active) VALU
         '77777777-7777-4777-8777-000000000002',
         'Shipping',
         'What are the delivery charges?',
-        'Delivery is BDT 80 inside Dhaka and BDT 120 elsewhere in Bangladesh. Orders of BDT 3,000 or more qualify for free delivery inside Dhaka.',
+        'Delivery is INR 79 inside Kolkata and INR 129 elsewhere in India. Orders of INR 1,499 or more qualify for free delivery inside Kolkata.',
         2,
         true
     ),
@@ -75,7 +75,7 @@ INSERT INTO faqs (id, category, question, answer_md, sort_order, is_active) VALU
         '77777777-7777-4777-8777-000000000003',
         'Shipping',
         'How long does delivery take?',
-        'Orders inside Dhaka usually arrive in 1-2 working days. Deliveries elsewhere in Bangladesh usually take 2-4 working days; remote areas or holidays can add 1-2 days.',
+        'Orders inside Kolkata usually arrive in 1-2 working days. Deliveries elsewhere in India usually take 2-4 working days; remote areas or holidays can add 1-2 days.',
         3,
         true
     ),
@@ -91,7 +91,7 @@ INSERT INTO faqs (id, category, question, answer_md, sort_order, is_active) VALU
         '77777777-7777-4777-8777-000000000005',
         'Payments',
         'Which payment methods are available?',
-        'Cash on delivery is available now. bKash, Nagad and SSLCommerz are planned but are not enabled yet.',
+        'Cash on delivery is available now. UPI and cards are planned but are not enabled yet.',
         5,
         true
     ),
@@ -117,9 +117,9 @@ INSERT INTO pages (
         '88888888-8888-4888-8888-000000000001',
         'shipping',
         'Shipping policy',
-        E'# Shipping policy\n\nCarefully packed orders are delivered across Bangladesh with cash on delivery available.\n\n## Delivery times\n\n- Inside Dhaka: usually 1-2 working days\n- Outside Dhaka: usually 2-4 working days\n- Remote areas or holidays may add 1-2 days\n\n## Delivery charges\n\n- BDT 80 inside Dhaka\n- BDT 120 outside Dhaka\n- Free delivery inside Dhaka on orders of BDT 3,000 or more\n\n## Tracking and receiving\n\nOnce your order is handed to the courier, tracking details are sent by SMS. Please check that the packaging is intact when receiving. If anything looks wrong, contact us at delivery.',
+        E'# Shipping policy\n\nCarefully packed orders are delivered across India with cash on delivery available.\n\n## Delivery times\n\n- Inside Kolkata: usually 1-2 working days\n- Outside Kolkata: usually 2-4 working days\n- Remote areas or holidays may add 1-2 days\n\n## Delivery charges\n\n- INR 79 inside Kolkata\n- INR 129 outside Kolkata\n- Free delivery inside Kolkata on orders of INR 1,499 or more\n\n## Tracking and receiving\n\nOnce your order is handed to the courier, tracking details are sent by SMS. Please check that the packaging is intact when receiving. If anything looks wrong, contact us at delivery.',
         'Shipping policy',
-        'Delivery times, charges and tracking information for Cross Cart orders.',
+        'Delivery times, charges and tracking information for Pink Aura Wellness orders.',
         true,
         now()
     ),
@@ -127,9 +127,9 @@ INSERT INTO pages (
         '88888888-8888-4888-8888-000000000002',
         'returns',
         'Returns and refunds',
-        E'# Returns and refunds\n\nUnopened and unused products can be returned within 7 days. Your experience matters to us.\n\n## When a return is eligible\n\n- The product is unused, intact and in its original packaging\n- The request is made within 7 days of delivery\n- The wrong, damaged or expired product was delivered\n\n## What cannot be returned\n\n- Opened or used supplements, cosmetics or skincare\n- Certain personal-care products for health and safety reasons\n- Clearance or final-sale items, unless faulty\n\n## Refund process\n\nOur team responds within 1-2 working days. Once the return is received and checked, the refund is issued within 3-7 working days. For cash on delivery, refunds are sent by bKash or bank transfer.',
+        E'# Returns and refunds\n\nUnopened and unused products can be returned within 7 days. Your experience matters to us.\n\n## When a return is eligible\n\n- The product is unused, intact and in its original packaging\n- The request is made within 7 days of delivery\n- The wrong, damaged or expired product was delivered\n\n## What cannot be returned\n\n- Opened or used supplements, cosmetics or skincare\n- Certain personal-care products for health and safety reasons\n- Clearance or final-sale items, unless faulty\n\n## Refund process\n\nOur team responds within 1-2 working days. Once the return is received and checked, the refund is issued within 3-7 working days. For cash on delivery, refunds are sent by UPI or bank transfer.',
         'Returns and refunds',
-        'Cross Cart return eligibility, exclusions and refund timelines.',
+        'Pink Aura Wellness return eligibility, exclusions and refund timelines.',
         true,
         now()
     ),
@@ -139,7 +139,7 @@ INSERT INTO pages (
         'Privacy policy',
         E'# Privacy policy\n\nA clear summary of what personal information we collect, how we use it and how we protect it.\n\n## What we collect\n\n- Name, email, phone number and delivery address\n- Order, payment method and delivery details\n- General device, browser and site-usage information\n\n## How we use it\n\n- To process orders, deliver products and support you\n- For order updates, security and fraud prevention\n- To send offers and product news when you opt in\n\n## Sharing and security\n\nWe share only the information needed for delivery with couriers or payment partners. Passwords are never stored in plain text; they are hashed with Argon2id. Access tokens are short-lived and refresh tokens live only in HttpOnly cookies.\n\n## Your choices\n\n- Request access, correction or deletion of your data\n- Unsubscribe from marketing email at any time\n- Contact us with any privacy-related question.',
         'Privacy policy',
-        'How Cross Cart collects, uses and protects personal information.',
+        'How Pink Aura Wellness collects, uses and protects personal information.',
         true,
         now()
     )
@@ -198,7 +198,7 @@ INSERT INTO coupons (
 )
 SELECT
     'WELCOME10',
-    '10% off a first order of BDT 1,000 or more',
+    '10% off a first order of INR 999 or more',
     'percent',
     10,
     100000,

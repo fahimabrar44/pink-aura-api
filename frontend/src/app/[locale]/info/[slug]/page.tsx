@@ -275,7 +275,7 @@ async function InfoContent({ params }: InfoPageProps) {
             ) : null}
 
             {slug === "faq" ? (
-              <div className="mt-6 flex items-start gap-3 rounded-[1.4rem] bg-[#f2e9d8] p-5">
+              <div className="mt-6 flex items-start gap-3 rounded-[1.4rem] bg-[#fbe7ed] p-5">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-forest text-cream">
                   <MessageCircleQuestion className="size-4" strokeWidth={1.8} />
                 </span>
@@ -331,7 +331,7 @@ async function InfoContent({ params }: InfoPageProps) {
               </p>
               <Link
                 href="/contact"
-                className="mt-3 flex h-9 items-center justify-center gap-1.5 rounded-full bg-gold text-[10px] font-bold uppercase tracking-[0.1em] text-forest-deep transition-colors hover:bg-[#e6b95c]"
+                className="mt-3 flex h-9 items-center justify-center gap-1.5 rounded-full bg-gold text-[10px] font-bold uppercase tracking-[0.1em] text-forest-deep transition-colors hover:bg-[#a45f6a]"
               >
                 <Mail className="size-3.5" />
                 {t("contactCta")}

@@ -1,4 +1,4 @@
-# Cross Cart admin API
+# Pink Aura Wellness admin API
 
 All routes are under `/api/v1/admin` and require a staff Bearer token. The API
 re-reads the account role from PostgreSQL on every request. Allowed roles:
@@ -40,6 +40,8 @@ Money fields are integer paisa. Timestamps are ISO 8601 UTC.
 | GET | `/customers/{id}` | Full profile: addresses, orders, reviews and lifetime value |
 | PATCH | `/customers/{id}` | Edit name/email/phone/status/role (role changes require admin) |
 | POST | `/customers/{id}/email` | Send or queue a one-click email |
+| GET/POST | `/categories` | List/create storefront categories with Bangla + English copy |
+| PATCH/DELETE | `/categories/{id}` | Rename, reorder, activate/deactivate or delete an empty category |
 | DELETE | `/reviews/{id}` | Delete a review and recompute product aggregates |
 | GET | `/content` | Home copy settings, pages, offers/banners and FAQs |
 | PUT | `/content/settings/storefront.home` | Save the editable home-copy JSON |

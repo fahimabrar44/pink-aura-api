@@ -54,7 +54,7 @@ export function StorySection({
 
   return (
     <section
-      id="why-cross-cart"
+      id="why-pink-aura"
       className="scroll-mt-24 border-b border-border/60 bg-card/50 py-14 sm:py-18 lg:py-24"
     >
       <div
@@ -64,7 +64,7 @@ export function StorySection({
         )}
       >
         <div className="relative order-2 mx-auto w-full max-w-md pb-6 md:order-1 md:max-w-none md:pb-0">
-          <div className="relative overflow-hidden rounded-[2rem] bg-[#f2e9d8] p-3 sm:p-4">
+          <div className="relative overflow-hidden rounded-[2rem] bg-[#fbe7ed] p-3 sm:p-4">
             <div className="pointer-events-none absolute -right-14 -top-14 size-48 rounded-full bg-white/50 blur-2xl" />
             <div className="relative grid grid-cols-[1.08fr_0.92fr] gap-3">
               <ProductVisual
@@ -95,7 +95,7 @@ export function StorySection({
             </div>
           </div>
 
-          <div className="absolute -bottom-1 left-4 flex items-center gap-3 rounded-2xl bg-gold px-4 py-3 shadow-[0_16px_40px_-18px_rgba(27,61,46,0.45)] sm:left-7">
+          <div className="absolute -bottom-1 left-4 flex items-center gap-3 rounded-2xl bg-gold px-4 py-3 shadow-[0_16px_40px_-18px_rgba(85,24,42,0.45)] sm:left-7">
             <span className="font-display text-2xl font-semibold leading-none text-forest-deep">
               {formatNumber(7, locale)}
             </span>

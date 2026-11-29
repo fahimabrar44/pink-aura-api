@@ -320,47 +320,48 @@ int cc_normalize_phone(const char *input, char *out, size_t out_size)
     size_t local_length = 0;
 
     if (has_plus) {
-        if (digit_count != 13 || strncmp(digits, "8801", 4) != 0) {
+        if (digit_count != 12 || strncmp(digits, "91", 2) != 0) {
             return -1;
         }
-        local_digits = digits + 4;
-        local_length = 9;
-    } else if (digit_count == 13 && strncmp(digits, "8801", 4) == 0) {
-        local_digits = digits + 4;
-        local_length = 9;
-    } else if (digit_count == 11 && digits[0] == '0' && digits[1] == '1') {
         local_digits = digits + 2;
-        local_length = 9;
+        local_length = 10;
+    } else if (digit_count == 12 && strncmp(digits, "91", 2) == 0) {
+        local_digits = digits + 2;
+        local_length = 10;
+    } else if (digit_count == 11 && digits[0] == '0') {
+        local_digits = digits + 1;
+        local_length = 10;
+    } else if (digit_count == 10) {
+        local_digits = digits;
+        local_length = 10;
     } else {
         return -1;
     }
 
-    if (local_length != 9 || local_digits[0] < '3' || local_digits[0] > '9') {
+    if (local_length != 10 || local_digits[0] < '6' || local_digits[0] > '9') {
         return -1;
     }
 
     out[0] = '+';
-    out[1] = '8';
-    out[2] = '8';
-    out[3] = '0';
-    out[4] = '1';
-    memcpy(out + 5, local_digits, 9);
-    out[14] = '\0';
+    out[1] = '9';
+    out[2] = '1';
+    memcpy(out + 3, local_digits, 10);
+    out[13] = '\0';
 
     return 0;
 }
 
 int cc_validate_phone(const char *phone)
 {
-    if (phone == NULL || strlen(phone) != 14 || strncmp(phone, "+8801", 5) != 0) {
+    if (phone == NULL || strlen(phone) != 13 || strncmp(phone, "+91", 3) != 0) {
         return 0;
     }
 
-    if (phone[5] < '3' || phone[5] > '9') {
+    if (phone[3] < '6' || phone[3] > '9') {
         return 0;
     }
 
-    for (size_t offset = 6; offset < 14; ++offset) {
+    for (size_t offset = 4; offset < 13; ++offset) {
         if (!isdigit((unsigned char)phone[offset])) {
             return 0;
         }

@@ -5,10 +5,10 @@ import {
   Flower2,
   HeartPulse,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
-import { categories, countByCategory } from "@/lib/catalog";
+import { countByCategory, type Category, type Locale } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const iconMap = {
@@ -20,8 +20,15 @@ const iconMap = {
 
 export { iconMap as categoryIconMap };
 
-export function CategoryCards({ className }: { className?: string }) {
+export function CategoryCards({
+  className,
+  categories: items,
+}: {
+  className?: string;
+  categories: Category[];
+}) {
   const t = useTranslations("Categories");
+  const locale = useLocale() as Locale;
 
   return (
     <div
@@ -30,16 +37,16 @@ export function CategoryCards({ className }: { className?: string }) {
         className,
       )}
     >
-      {categories.map((category, index) => {
-        const Icon = iconMap[category.icon];
-        const count = countByCategory(category.slug);
+      {items.map((category, index) => {
+        const Icon = iconMap[category.icon] ?? iconMap.wellness;
+        const count = category.productCount ?? countByCategory(category.slug);
 
         return (
           <Link
             key={category.slug}
             href={`/categories/${category.slug}`}
             className={cn(
-              "group relative flex min-h-[182px] flex-col overflow-hidden rounded-[1.4rem] border border-white/60 bg-gradient-to-br p-4 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-24px_rgba(27,61,46,0.3)] md:min-h-[214px] md:p-5",
+              "group relative flex min-h-[182px] flex-col overflow-hidden rounded-[1.4rem] border border-white/60 bg-gradient-to-br p-4 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-24px_rgba(85,24,42,0.3)] md:min-h-[214px] md:p-5",
               category.gradient,
             )}
           >
@@ -61,10 +68,10 @@ export function CategoryCards({ className }: { className?: string }) {
 
             <div className="relative mt-auto pt-10">
               <h3 className="font-display text-[1.15rem] font-semibold leading-tight text-forest-deep md:text-xl">
-                {t(`items.${category.slug}.name`)}
+                {category.name[locale]}
               </h3>
               <p className="mt-1 line-clamp-2 text-[10.5px] leading-4 text-forest/60 md:text-[11.5px] md:leading-5">
-                {t(`items.${category.slug}.description`)}
+                {category.description[locale]}
               </p>
 
               <div className="mt-3 flex items-center justify-between border-t border-forest/10 pt-2.5">

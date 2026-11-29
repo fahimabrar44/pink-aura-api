@@ -30,13 +30,13 @@ export const aboutContent = {
     en: "Our journey started with a simple question",
   },
   intro: {
-    bn: "ক্রস কার্ট বাংলাদেশের একটি স্বাধীন হেলথ ও বিউটি স্টোর—যেখানে ভিটামিন, সাপ্লিমেন্ট আর স্কিনকেয়ার পাওয়া যায় একটাই জায়গায়, পরিষ্কার তথ্য আর সৎ পরামর্শসহ।",
-    en: "Cross Cart is an independent health and beauty store in Bangladesh—bringing vitamins, supplements and skincare together in one place, with clear information and honest advice.",
+    bn: "পিংক অরা কলকাতার একটি স্বাধীন ওয়েলনেস ও বিউটি বুটিক—যেখানে ভিটামিন, সাপ্লিমেন্ট আর স্কিনকেয়ার পাওয়া যায় একটাই জায়গায়, পরিষ্কার তথ্য আর সৎ পরামর্শসহ।",
+    en: "Pink Aura Wellness is an independent wellness and beauty boutique in Kolkata—bringing vitamins, supplements and skincare together in one place, with clear information and honest advice.",
   },
   paragraphs: [
     {
-      bn: "আমরা দেখেছি, ভালো পণ্য খুঁজতে গিয়ে মানুষকে অনেক দোকান, অনেক প্রতিশ্রুতি আর অনেক বিভ্রান্তির মধ্য দিয়ে যেতে হয়। কোনটি আসল, কোনটি আমার জন্য ঠিক, কীভাবে ব্যবহার করব—এসব প্রশ্নের উত্তর পাওয়া কঠিন হয়ে যায়। ক্রস কার্ট সেই ফাঁকটুকু কমাতে চায়।",
-      en: "We saw how hard it can be to find good products—too many shops, too many promises, too much conflicting advice. Which one is authentic? Which one suits me? How should I use it? Cross Cart exists to make those questions easier.",
+      bn: "আমরা দেখেছি, ভালো পণ্য খুঁজতে গিয়ে মানুষকে অনেক দোকান, অনেক প্রতিশ্রুতি আর অনেক বিভ্রান্তির মধ্য দিয়ে যেতে হয়। কোনটি আসল, কোনটি আমার জন্য ঠিক, কীভাবে ব্যবহার করব—এসব প্রশ্নের উত্তর পাওয়া কঠিন হয়ে যায়। পিংক অরা সেই ফাঁকটুকু কমাতে চায়।",
+      en: "We saw how hard it can be to find good products—too many shops, too many promises, too much conflicting advice. Which one is authentic? Which one suits me? How should I use it? Pink Aura Wellness exists to make those questions easier.",
     },
     {
       bn: "আমরা অনুমোদিত সোর্স থেকে পণ্য সংগ্রহ করি, প্রতিটি ব্যাচ ও এক্সপায়ারি ট্র্যাক করি, এবং প্যাকেজিং থেকে শুরু করে ডেলিভারি পর্যন্ত প্রতিটি ধাপে যত্ন রাখি। আমাদের লক্ষ্য বড় হওয়া নয়—লক্ষ্য হলো প্রতিটি অর্ডার এমনভাবে পৌঁছানো যাতে আপনি আবার ফিরে আসতে চান।",
@@ -69,7 +69,7 @@ export const aboutContent = {
   stats: [
     { value: { bn: "১০০%", en: "100%" }, label: { bn: "অরিজিনাল পণ্য", en: "Authentic products" } },
     { value: { bn: "৭ দিন", en: "7 days" }, label: { bn: "সহজ রিটার্ন", en: "Easy returns" } },
-    { value: { bn: "৮ বিভাগ", en: "8 divisions" }, label: { bn: "সারা দেশে ডেলিভারি", en: "Nationwide delivery" } },
+    { value: { bn: "সারা ভারত", en: "Pan-India" }, label: { bn: "কলকাতা থেকে ডেলিভারি", en: "Delivered from Kolkata" } },
   ],
   closing: {
     bn: "আপনার ভালো থাকার যাত্রায় আমরা একটি ছোট সঙ্গী হতে চাই—বিশ্বস্ত, স্বচ্ছ এবং মানুষের মতো।",
@@ -97,15 +97,15 @@ export const infoContent: Record<string, InfoPageContent> = {
       {
         question: { bn: "ডেলিভারি পেতে কত দিন লাগে?", en: "How long does delivery take?" },
         answer: {
-          bn: "ঢাকার ভেতরে সাধারণত ১–২ কর্মদিবস, ঢাকার বাইরে ২–৪ কর্মদিবস। ঈদ বা বড় ছুটির সময় সামান্য বেশি সময় লাগতে পারে।",
-          en: "Usually 1–2 working days inside Dhaka and 2–4 working days outside Dhaka. Timelines may be slightly longer around Eid or major holidays.",
+          bn: "কলকাতায় সাধারণত ১–২ কর্মদিবস, ভারতে অন্যত্র ২–৫ কর্মদিবস। দুর্গাপুজো বা বড় ছুটির সময় সামান্য বেশি সময় লাগতে পারে।",
+          en: "Usually 1–2 working days inside Kolkata and 2–5 working days across India. Timelines may be slightly longer around Durga Puja or major holidays.",
         },
       },
       {
         question: { bn: "ক্যাশ অন ডেলিভারি আছে কি?", en: "Do you offer cash on delivery?" },
         answer: {
-          bn: "হ্যাঁ, সারা বাংলাদেশে ক্যাশ অন ডেলিভারি পাওয়া যায়। বর্তমানে bKash, Nagad ও SSLCommerz প্রস্তুত করা হচ্ছে; চালু হলে জানানো হবে।",
-          en: "Yes, cash on delivery is available nationwide. bKash, Nagad and SSLCommerz are being prepared and will be announced once live.",
+          bn: "হ্যাঁ, সারা ভারতে ক্যাশ অন ডেলিভারি পাওয়া যায়। বর্তমানে UPI ও কার্ড পেমেন্ট প্রস্তুত করা হচ্ছে; চালু হলে জানানো হবে।",
+          en: "Yes, cash on delivery is available across India. UPI and card payments are being prepared and will be announced once live.",
         },
       },
       {
@@ -134,25 +134,25 @@ export const infoContent: Record<string, InfoPageContent> = {
   shipping: {
     title: { bn: "ডেলিভারি নীতি", en: "Shipping policy" },
     intro: {
-      bn: "সারা বাংলাদেশে যত্নে প্যাক করা পণ্য পৌঁছে দেওয়া হয়, ক্যাশ অন ডেলিভারিসহ।",
-      en: "Carefully packed orders delivered across Bangladesh, with cash on delivery available.",
+      bn: "সারা ভারতে যত্নে প্যাক করা পণ্য পৌঁছে দেওয়া হয়, ক্যাশ অন ডেলিভারিসহ।",
+      en: "Carefully packed orders delivered across India, with cash on delivery available.",
     },
     updated: { bn: "সর্বশেষ হালনাগাদ: নভেম্বর ২০২৬", en: "Last updated: November 2026" },
     sections: [
       {
         heading: { bn: "ডেলিভারি সময়", en: "Delivery times" },
         bullets: [
-          { bn: "ঢাকার ভেতরে: সাধারণত ১–২ কর্মদিবস", en: "Inside Dhaka: usually 1–2 working days" },
-          { bn: "ঢাকার বাইরে: সাধারণত ২–৪ কর্মদিবস", en: "Outside Dhaka: usually 2–4 working days" },
+          { bn: "কলকাতায়: সাধারণত ১–২ কর্মদিবস", en: "Inside Kolkata: usually 1–2 working days" },
+          { bn: "ভারতে অন্যত্র: সাধারণত ২–৫ কর্মদিবস", en: "Across India: usually 2–5 working days" },
           { bn: "দূরবর্তী এলাকা বা ছুটির সময়ে ১–২ দিন বাড়তে পারে", en: "Remote areas or holidays may add 1–2 days" },
         ],
       },
       {
         heading: { bn: "ডেলিভারি চার্জ", en: "Delivery charges" },
         bullets: [
-          { bn: "ঢাকার ভেতরে ৳৮০", en: "৳80 inside Dhaka" },
-          { bn: "ঢাকার বাইরে ৳১২০", en: "৳120 outside Dhaka" },
-          { bn: "৳৩,০০০+ অর্ডারে ঢাকার ভেতরে ফ্রি ডেলিভারি", en: "Free delivery inside Dhaka on orders over ৳3,000" },
+          { bn: "কলকাতায় ₹৭৯", en: "₹79 inside Kolkata" },
+          { bn: "ভারতে অন্যত্র ₹১২৯", en: "₹129 across India" },
+          { bn: "₹১,৪৯৯+ অর্ডারে সারা ভারতে ফ্রি ডেলিভারি", en: "Free delivery across India on orders over ₹1,499" },
         ],
       },
       {
@@ -194,8 +194,8 @@ export const infoContent: Record<string, InfoPageContent> = {
         heading: { bn: "রিফান্ড প্রক্রিয়া", en: "Refund process" },
         paragraphs: [
           {
-            bn: "অনুরোধ পাওয়ার পর আমাদের টিম ১–২ কর্মদিবসের মধ্যে যোগাযোগ করে। পণ্য ফেরত পাওয়ার পর যাচাই করে ৩–৭ কর্মদিবসের মধ্যে মূল পেমেন্ট পদ্ধতিতে রিফান্ড করা হয়। ক্যাশ অন ডেলিভারিতে বিকাশ বা ব্যাংক ট্রান্সফারে রিফান্ড দেওয়া হয়।",
-            en: "Our team responds within 1–2 working days of your request. Once the return is received and checked, the refund is issued within 3–7 working days via the original payment method. For cash on delivery, refunds are sent via bKash or bank transfer.",
+            bn: "অনুরোধ পাওয়ার পর আমাদের টিম ১–২ কর্মদিবসের মধ্যে যোগাযোগ করে। পণ্য ফেরত পাওয়ার পর যাচাই করে ৩–৭ কর্মদিবসের মধ্যে মূল পেমেন্ট পদ্ধতিতে রিফান্ড করা হয়। ক্যাশ অন ডেলিভারিতে UPI বা ব্যাংক ট্রান্সফারে রিফান্ড দেওয়া হয়।",
+            en: "Our team responds within 1–2 working days of your request. Once the return is received and checked, the refund is issued within 3–7 working days via the original payment method. For cash on delivery, refunds are sent via UPI or bank transfer.",
           },
         ],
       },
@@ -247,15 +247,15 @@ export const infoContent: Record<string, InfoPageContent> = {
   terms: {
     title: { bn: "শর্তাবলি", en: "Terms of service" },
     intro: {
-      bn: "ক্রস কার্ট ব্যবহার করে অর্ডার করার আগে এই সাধারণ শর্তগুলো পড়ে নিন।",
-      en: "Please read these general terms before placing an order with Cross Cart.",
+      bn: "পিংক অরা ব্যবহার করে অর্ডার করার আগে এই সাধারণ শর্তগুলো পড়ে নিন।",
+      en: "Please read these general terms before placing an order with Pink Aura Wellness.",
     },
     updated: { bn: "সর্বশেষ হালনাগাদ: নভেম্বর ২০২৬", en: "Last updated: November 2026" },
     sections: [
       {
         heading: { bn: "অর্ডার ও মূল্য", en: "Orders and pricing" },
         bullets: [
-          { bn: "সব মূল্য বাংলাদেশি টাকায় (BDT) এবং প্রযোজ্য ক্ষেত্রে ডেলিভারি চার্জ আলাদা", en: "All prices are in Bangladeshi Taka (BDT); delivery charges are separate where applicable" },
+          { bn: "সব মূল্য ভারতীয় টাকায় (INR) এবং প্রযোজ্য ক্ষেত্রে ডেলিভারি চার্জ আলাদা", en: "All prices are in Indian Rupees (INR); delivery charges are separate where applicable" },
           { bn: "অর্ডার নিশ্চিত হওয়ার আগে আমরা স্টক ও মূল্য যাচাই করি", en: "We verify stock and pricing before confirming an order" },
           { bn: "দাম বা পণ্যের তথ্যে ভুল থাকলে আমরা অর্ডার বাতিল বা সমন্বয়ের অধিকার রাখি", en: "If a price or product detail is incorrect, we may cancel or adjust the order" },
         ],
@@ -264,8 +264,8 @@ export const infoContent: Record<string, InfoPageContent> = {
         heading: { bn: "পেমেন্ট", en: "Payment" },
         paragraphs: [
           {
-            bn: "বর্তমানে ক্যাশ অন ডেলিভারি চালু আছে। অনলাইন পেমেন্ট (bKash, Nagad, SSLCommerz) চালু হলে তাদের নিজস্ব শর্ত ও নিরাপত্তা প্রক্রিয়া প্রযোজ্য হবে।",
-            en: "Cash on delivery is currently available. When online payments (bKash, Nagad, SSLCommerz) launch, their own terms and security processes will apply.",
+            bn: "বর্তমানে ক্যাশ অন ডেলিভারি চালু আছে। অনলাইন পেমেন্ট (UPI ও কার্ড) চালু হলে তাদের নিজস্ব শর্ত ও নিরাপত্তা প্রক্রিয়া প্রযোজ্য হবে।",
+            en: "Cash on delivery is currently available. When online payments (UPI and cards) launch, their own terms and security processes will apply.",
           },
         ],
       },
@@ -291,8 +291,8 @@ export const infoContent: Record<string, InfoPageContent> = {
         heading: { bn: "দায়সীমা", en: "Limitation of liability" },
         paragraphs: [
           {
-            bn: "সাপ্লিমেন্ট ও স্কিনকেয়ার পণ্য কোনো রোগের চিকিৎসার বিকল্প নয়। ব্যবহারের আগে লেবেল ও সতর্কতা পড়ুন এবং প্রয়োজনে চিকিৎসকের পরামর্শ নিন। পণ্য ভুলভাবে ব্যবহারের ফলে হওয়া ক্ষতির জন্য ক্রস কার্ট দায়ী নয়।",
-            en: "Supplements and skincare are not a substitute for medical treatment. Read labels and warnings, and consult a doctor where needed. Cross Cart is not liable for harm caused by incorrect use of a product.",
+            bn: "সাপ্লিমেন্ট ও স্কিনকেয়ার পণ্য কোনো রোগের চিকিৎসার বিকল্প নয়। ব্যবহারের আগে লেবেল ও সতর্কতা পড়ুন এবং প্রয়োজনে চিকিৎসকের পরামর্শ নিন। পণ্য ভুলভাবে ব্যবহারের ফলে হওয়া ক্ষতির জন্য পিংক অরা দায়ী নয়।",
+            en: "Supplements and skincare are not a substitute for medical treatment. Read labels and warnings, and consult a doctor where needed. Pink Aura Wellness is not liable for harm caused by incorrect use of a product.",
           },
         ],
       },

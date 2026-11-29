@@ -40,9 +40,9 @@ export async function Hero({
 
   return (
     <section className="relative isolate overflow-hidden border-b border-border/60">
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-cream/70 via-background to-background" />
-      <div className="pointer-events-none absolute -left-28 top-0 -z-10 size-72 rounded-full bg-gold/12 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 top-16 -z-10 size-[26rem] rounded-full bg-forest/8 blur-3xl" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-sand/90 via-[#fff7f9] to-background" />
+      <div className="pointer-events-none absolute -left-28 top-0 -z-10 size-72 rounded-full bg-gold/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 top-16 -z-10 size-[26rem] rounded-full bg-forest/10 blur-3xl" />
 
       <div
         className={cn(
@@ -93,7 +93,7 @@ export async function Hero({
               <ArrowRight className="size-4" strokeWidth={2} />
             </Link>
             <Link
-              href="#why-cross-cart"
+              href="#why-pink-aura"
               className={buttonVariants({
                 variant: "outline",
                 className:

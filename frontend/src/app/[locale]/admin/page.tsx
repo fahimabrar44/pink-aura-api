@@ -4,7 +4,7 @@ import { AdminPanel } from "@/components/admin/admin-panel";
 
 export const metadata: Metadata = {
   title: "Admin panel",
-  description: "Staff tools for Cross Cart orders, products and customers.",
+  description: "Staff tools for Pink Aura orders, products and customers.",
   robots: { index: false, follow: false },
 };
 

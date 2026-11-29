@@ -63,6 +63,14 @@ export function CartView() {
   const { detailedLines, subtotal, hydrated, remove, setQuantity, clear } =
     useCart();
 
+  const categoryLabel = (product: (typeof detailedLines)[number]["product"]) =>
+    product.categoryName?.[locale] ??
+    (categoryNameKey[product.category as keyof typeof categoryNameKey]
+      ? categoryT(
+          categoryNameKey[product.category as keyof typeof categoryNameKey],
+        )
+      : product.category);
+
   const count = detailedLines.reduce((total, line) => total + line.quantity, 0);
   const remainingForFreeShipping = Math.max(
     0,
@@ -151,7 +159,7 @@ export function CartView() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                          {categoryT(categoryNameKey[product.category])}
+                          {categoryLabel(product)}
                         </p>
                         <Link
                           href={`/product/${product.slug}`}
@@ -183,7 +191,7 @@ export function CartView() {
                         min={1}
                         max={20}
                       />
-                      <p className="text-sm font-bold text-forest">
+                      <p className="text-sm font-bold text-forest-deep">
                         {formatPrice(product.price * quantity, locale)}
                       </p>
                     </div>

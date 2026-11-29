@@ -15,6 +15,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteOffers } from "@/components/site-offers";
 import { routing } from "@/i18n/routing";
+import { getStoreCategories } from "@/lib/catalog-api";
 import type { Locale } from "@/lib/catalog";
 import { getSiteContent } from "@/lib/site";
 import { siteCopy } from "@/lib/site-copy";
@@ -60,13 +61,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl),
     title: {
       default: t("title"),
-      template: `%s · Cross Cart`,
+      template: `%s · Pink Aura Wellness`,
     },
     description,
-    applicationName: "Cross Cart",
+    applicationName: "Pink Aura Wellness",
     openGraph: {
       type: "website",
-      siteName: "Cross Cart",
+      siteName: "Pink Aura Wellness",
       title: t("title"),
       description,
       locale: locale === "bn" ? "bn_BD" : "en_US",
@@ -92,6 +93,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
   }
 
   const site = await getSiteContent();
+  const categories = await getStoreCategories();
   const announcement = siteCopy(
     site.home.announcement?.message,
     locale as Locale,
@@ -112,12 +114,12 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
           >
             Skip to content
           </a>
-          <SiteHeader announcement={announcement} />
+          <SiteHeader announcement={announcement} categories={categories} />
           <SiteOffers banners={site.banners} />
           <main id="main-content" className="flex-1">
             {children}
           </main>
-          <SiteFooter />
+          <SiteFooter categories={categories} />
         </NextIntlClientProvider>
       </body>
     </html>

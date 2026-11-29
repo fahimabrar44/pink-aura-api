@@ -52,7 +52,7 @@ export default async function AboutPage() {
         <div className="grid items-center gap-10 py-10 sm:py-14 md:grid-cols-2 md:gap-12 lg:gap-16">
           {supplement && serum ? (
             <div className="relative mx-auto w-full max-w-md">
-              <div className="relative overflow-hidden rounded-[2.2rem] bg-[#f2e9d8] p-3.5 sm:p-4">
+              <div className="relative overflow-hidden rounded-[2.2rem] bg-[#fbe7ed] p-3.5 sm:p-4">
                 <div className="grid grid-cols-[1.08fr_0.92fr] gap-3">
                   <ProductVisual
                     kind={supplement.kind}
@@ -177,7 +177,7 @@ export default async function AboutPage() {
       </section>
 
       <section className={container}>
-        <div className="mb-12 overflow-hidden rounded-[2rem] bg-[#f2e9d8] px-6 py-9 sm:mb-16 sm:px-10 sm:py-11">
+        <div className="mb-12 overflow-hidden rounded-[2rem] bg-[#fbe7ed] px-6 py-9 sm:mb-16 sm:px-10 sm:py-11">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-clay">
               {t("closingEyebrow")}

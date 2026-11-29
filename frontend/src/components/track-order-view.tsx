@@ -128,7 +128,7 @@ export function TrackOrderView({ initialOrder = "" }: { initialOrder?: string })
                   setOrderNumber(event.target.value.toUpperCase());
                   if (error) setError("");
                 }}
-                placeholder="CC-261129-0042"
+                placeholder="PA-261129-0042"
                 className={inputClass}
                 autoComplete="off"
                 required

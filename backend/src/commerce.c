@@ -49,8 +49,8 @@ typedef struct cc_coupon_apply {
 } cc_coupon_apply;
 
 typedef struct cc_shipping_settings {
-    long long inside_dhaka;
-    long long outside_dhaka;
+    long long inside_kolkata;
+    long long outside_kolkata;
     long long free_threshold;
 } cc_shipping_settings;
 
@@ -130,27 +130,31 @@ static int copy_trimmed(
     return 0;
 }
 
-static int division_is_dhaka(const char *division)
+static int address_is_kolkata(const char *division, const char *district)
 {
-    if (division == NULL) {
-        return 0;
+    if (district != NULL
+        && (cc_str_ieq(district, "Kolkata") || cc_str_ieq(district, "Calcutta")
+            || strcmp(district, "কলকাতা") == 0)) {
+        return 1;
     }
 
-    return cc_str_ieq(division, "Dhaka") || strcmp(division, "ঢাকা") == 0;
+    return division != NULL
+        && (cc_str_ieq(division, "Kolkata") || cc_str_ieq(division, "Calcutta")
+            || strcmp(division, "কলকাতা") == 0);
 }
 
 static int load_shipping_settings(cc_db *db, cc_shipping_settings *settings)
 {
-    settings->inside_dhaka = 8000;
-    settings->outside_dhaka = 12000;
-    settings->free_threshold = 300000;
+    settings->inside_kolkata = 7900;
+    settings->outside_kolkata = 12900;
+    settings->free_threshold = 149900;
 
     PGresult *result = cc_db_exec(
         db,
         "SELECT key, value::text FROM settings "
         "WHERE key IN ("
-        "'shipping.inside_dhaka_fee', "
-        "'shipping.outside_dhaka_fee', "
+        "'shipping.inside_kolkata_fee', "
+        "'shipping.outside_kolkata_fee', "
         "'shipping.free_threshold'"
         ")",
         0,
@@ -181,10 +185,10 @@ static int load_shipping_settings(cc_db *db, cc_shipping_settings *settings)
             continue;
         }
 
-        if (strcmp(key, "shipping.inside_dhaka_fee") == 0) {
-            settings->inside_dhaka = parsed_number;
-        } else if (strcmp(key, "shipping.outside_dhaka_fee") == 0) {
-            settings->outside_dhaka = parsed_number;
+        if (strcmp(key, "shipping.inside_kolkata_fee") == 0) {
+            settings->inside_kolkata = parsed_number;
+        } else if (strcmp(key, "shipping.outside_kolkata_fee") == 0) {
+            settings->outside_kolkata = parsed_number;
         } else if (strcmp(key, "shipping.free_threshold") == 0) {
             settings->free_threshold = parsed_number;
         }
@@ -194,9 +198,23 @@ static int load_shipping_settings(cc_db *db, cc_shipping_settings *settings)
     return 0;
 }
 
+static const char *snapshot_text(json_object *snapshot, const char *key)
+{
+    json_object *value = NULL;
+
+    if (snapshot != NULL
+        && json_object_object_get_ex(snapshot, key, &value)
+        && json_object_is_type(value, json_type_string)) {
+        return json_object_get_string(value);
+    }
+
+    return "";
+}
+
 static long long shipping_for(
     const cc_shipping_settings *settings,
     const char *division,
+    const char *district,
     long long subtotal,
     int free_shipping
 )
@@ -205,14 +223,15 @@ static long long shipping_for(
         return 0;
     }
 
-    if (division_is_dhaka(division)) {
-        if (settings->free_threshold > 0 && subtotal >= settings->free_threshold) {
-            return 0;
-        }
-        return settings->inside_dhaka;
+    if (settings->free_threshold > 0 && subtotal >= settings->free_threshold) {
+        return 0;
     }
 
-    return settings->outside_dhaka;
+    if (address_is_kolkata(division, district)) {
+        return settings->inside_kolkata;
+    }
+
+    return settings->outside_kolkata;
 }
 
 static int count_query(cc_db *db, const char *sql, int param_count, const char *const *params,
@@ -507,7 +526,7 @@ static int parse_shipping_fields(
         || cc_normalize_phone(value, address->phone, sizeof address->phone) != 0) {
         return send_validation_error(
             conn,
-            "phone must be a valid Bangladeshi mobile number."
+            "phone must be a valid Indian mobile number."
         );
     }
 
@@ -1745,13 +1764,8 @@ static int handle_checkout_validate(struct mg_connection *conn, const cc_config 
         return address_status;
     }
 
-    const char *division = "";
-    json_object *division_value = NULL;
-
-    if (json_object_object_get_ex(snapshot, "division", &division_value)
-        && json_object_is_type(division_value, json_type_string)) {
-        division = json_object_get_string(division_value);
-    }
+    const char *division = snapshot_text(snapshot, "division");
+    const char *district = snapshot_text(snapshot, "district");
 
     json_object *issues = json_object_new_array();
     json_object *root = json_object_new_object();
@@ -1936,7 +1950,7 @@ static int handle_checkout_validate(struct mg_connection *conn, const cc_config 
         return send_db_unavailable(conn);
     }
 
-    shipping_fee = shipping_for(&settings, division, subtotal, free_shipping);
+    shipping_fee = shipping_for(&settings, division, district, subtotal, free_shipping);
 
     if (cart == NULL) {
         shipping_fee = 0;
@@ -1957,7 +1971,7 @@ static int handle_checkout_validate(struct mg_connection *conn, const cc_config 
     json_object_object_add(root, "discount", json_object_new_int64(discount));
     json_object_object_add(root, "total", json_object_new_int64(total));
     json_object_object_add(root, "issues", issues);
-    json_object_object_add(root, "currency", json_object_new_string("BDT"));
+    json_object_object_add(root, "currency", json_object_new_string("INR"));
     json_object_object_add(
         root,
         "free_shipping",
@@ -2362,17 +2376,13 @@ static int handle_create_order(struct mg_connection *conn, const cc_config *conf
         return send_db_unavailable(conn);
     }
 
-    const char *division = "";
-
-    json_object *division_value = NULL;
-    if (json_object_object_get_ex(snapshot, "division", &division_value)
-        && json_object_is_type(division_value, json_type_string)) {
-        division = json_object_get_string(division_value);
-    }
+    const char *division = snapshot_text(snapshot, "division");
+    const char *district = snapshot_text(snapshot, "district");
 
     const long long shipping_fee = shipping_for(
         &settings,
         division,
+        district,
         subtotal,
         coupon.valid ? coupon.free_shipping : 0
     );
@@ -2381,7 +2391,7 @@ static int handle_create_order(struct mg_connection *conn, const cc_config *conf
 
     PGresult *number_result = cc_db_exec(
         &db,
-        "SELECT 'CC-' || to_char(now(), 'YYMMDD') || '-' || "
+        "SELECT 'PA-' || to_char(now(), 'YYMMDD') || '-' || "
         "lpad(nextval('order_number_seq')::text, 4, '0')",
         0,
         NULL
@@ -3122,9 +3132,8 @@ static int handle_cancel_order(
 static int handle_payment_methods(struct mg_connection *conn, const cc_config *config)
 {
     int cod = 1;
-    int bkash = 0;
-    int nagad = 0;
-    int sslcommerz = 0;
+    int upi = 0;
+    int card = 0;
 
     cc_db db;
     memset(&db, 0, sizeof db);
@@ -3134,9 +3143,8 @@ static int handle_payment_methods(struct mg_connection *conn, const cc_config *c
             &db,
             "SELECT key, value::text FROM settings WHERE key IN ("
             "'payments.cod_enabled', "
-            "'payments.bkash_enabled', "
-            "'payments.nagad_enabled', "
-            "'payments.sslcommerz_enabled'"
+            "'payments.upi_enabled', "
+            "'payments.card_enabled'"
             ")",
             0,
             NULL
@@ -3153,12 +3161,10 @@ static int handle_payment_methods(struct mg_connection *conn, const cc_config *c
 
                 if (strcmp(key, "payments.cod_enabled") == 0) {
                     cod = enabled;
-                } else if (strcmp(key, "payments.bkash_enabled") == 0) {
-                    bkash = enabled;
-                } else if (strcmp(key, "payments.nagad_enabled") == 0) {
-                    nagad = enabled;
-                } else if (strcmp(key, "payments.sslcommerz_enabled") == 0) {
-                    sslcommerz = enabled;
+                } else if (strcmp(key, "payments.upi_enabled") == 0) {
+                    upi = enabled;
+                } else if (strcmp(key, "payments.card_enabled") == 0) {
+                    card = enabled;
                 }
             }
         }
@@ -3183,14 +3189,13 @@ static int handle_payment_methods(struct mg_connection *conn, const cc_config *c
         const char *id;
         const char *label;
         int enabled;
-    } providers[4] = {
+    } providers[3] = {
         { "cod", "Cash on delivery", cod },
-        { "bkash", "bKash", bkash },
-        { "nagad", "Nagad", nagad },
-        { "sslcommerz", "SSLCommerz", sslcommerz }
+        { "upi", "UPI", upi },
+        { "card", "Cards", card }
     };
 
-    for (size_t index = 0; index < 4; ++index) {
+    for (size_t index = 0; index < 3; ++index) {
         json_object *method = json_object_new_object();
 
         if (method == NULL) {
@@ -3217,7 +3222,7 @@ static int handle_payment_methods(struct mg_connection *conn, const cc_config *c
     }
 
     json_object_object_add(root, "methods", methods);
-    json_object_object_add(root, "currency", json_object_new_string("BDT"));
+    json_object_object_add(root, "currency", json_object_new_string("INR"));
 
     const char *body = json_object_to_json_string_ext(root, JSON_C_TO_STRING_PLAIN);
     const int sent = cc_http_send_json(conn, 200, body);

@@ -186,7 +186,7 @@ static int parse_address_values(
         if (kind != 1 || cc_normalize_phone(field, values->phone, sizeof values->phone) != 0) {
             return send_validation_error(
                 conn,
-                "phone must be a valid Bangladeshi mobile number."
+                "phone must be a valid Indian mobile number."
             );
         }
     }
@@ -391,7 +391,7 @@ static int handle_profile(struct mg_connection *conn, const cc_config *config)
             json_object_put(body);
             return send_validation_error(
                 conn,
-                "phone must be a valid Bangladeshi mobile number."
+                "phone must be a valid Indian mobile number."
             );
         }
         phone_param = phone;

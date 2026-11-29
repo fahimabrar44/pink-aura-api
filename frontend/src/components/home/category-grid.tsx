@@ -1,13 +1,15 @@
 import { ArrowRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 
 import { CategoryCards } from "@/components/category-cards";
 import { SectionHeading } from "@/components/section-heading";
 import { Link } from "@/i18n/navigation";
+import { getStoreCategories } from "@/lib/catalog-api";
 import { container } from "@/lib/styles";
 
-export function CategoryGrid() {
-  const t = useTranslations("Categories");
+export async function CategoryGrid() {
+  const t = await getTranslations("Categories");
+  const categories = await getStoreCategories();
 
   return (
     <section id="categories" className="scroll-mt-24 py-14 sm:py-18 lg:py-20">
@@ -27,7 +29,7 @@ export function CategoryGrid() {
           }
         />
 
-        <CategoryCards className="mt-8" />
+        <CategoryCards className="mt-8" categories={categories} />
       </div>
     </section>
   );

@@ -359,7 +359,7 @@ static int handle_customer_update(
     }
     if (has_phone && phone[0] != '\0' && cc_normalize_phone(phone, phone, sizeof phone) != 0) {
         json_object_put(body);
-        return cc_admin_send_validation(conn, "phone is not a valid Bangladeshi mobile number.");
+        return cc_admin_send_validation(conn, "phone is not a valid Indian mobile number.");
     }
 
     if (cc_admin_json_string(body, "status", status, sizeof status, &has_status) != 0

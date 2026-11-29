@@ -20,6 +20,7 @@ export type AdminSectionId =
   | "overview"
   | "orders"
   | "products"
+  | "categories"
   | "inventory"
   | "customers"
   | "reviews"

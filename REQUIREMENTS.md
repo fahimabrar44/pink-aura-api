@@ -1,4 +1,4 @@
-# Cross Cart — Food Supplement & Beauty E-commerce Platform
+# Pink Aura Wellness — Food Supplement & Beauty E-commerce Platform
 
 ## Software Requirements Specification (SRS)
 
@@ -7,18 +7,18 @@
 | Version | 1.1 (Core decisions confirmed) |
 | Date | 27 November 2026 |
 | Product | Single-vendor D2C e-commerce for food supplements & beauty products |
-| Market | Bangladesh — BDT, Bangla + English |
+| Market | India — INR, Bangla + English |
 | Backend | C23, CivetWeb, libevent, JSON-C, PostgreSQL (libpq), OpenSSL, Argon2id, Cloudinary |
 | Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
 | Infrastructure | Nginx, Docker, Linux VPS |
 | Status | Draft — core decisions confirmed 27 Nov 2026 |
 
-> "Cross Cart" is the confirmed brand. Domain and logo files will be added separately.
+> "Pink Aura Wellness" is the confirmed brand. Domain and logo files will be added separately.
 
 ### Confirmed decisions (27 Nov 2026)
 
-- **Brand:** Cross Cart.
-- **Payments:** keep **all** options — COD, bKash, Nagad, SSLCommerz. COD goes live first; online gateways are implemented behind feature flags and enabled as merchant onboarding/credentials become available.
+- **Brand:** Pink Aura Wellness.
+- **Payments:** keep **all** options — COD, UPI and cards. COD goes live first; online gateways are implemented behind feature flags and enabled as merchant onboarding/credentials become available.
 - **Language:** Bangla + English with a header switch; Bangla is the default.
 
 ---
@@ -27,12 +27,12 @@
 
 ### 1.1 Purpose
 
-Build a production-ready, mobile-first e-commerce platform to sell food supplements and beauty/cosmetic products in Bangladesh. The platform must handle catalog browsing, cart, checkout (COD first, online payments later), order fulfilment, inventory with batch/expiry tracking, verified reviews, and a complete admin back office.
+Build a production-ready, mobile-first e-commerce platform to sell food supplements and beauty/cosmetic products in India. The platform must handle catalog browsing, cart, checkout (COD first, online payments later), order fulfilment, inventory with batch/expiry tracking, verified reviews, and a complete admin back office.
 
 ### 1.2 Business goals
 
 - Launch a fast, trustworthy storefront for supplements and cosmetics.
-- Support Cash on Delivery (COD) from day one, the dominant payment method in Bangladesh.
+- Support Cash on Delivery (COD) from day one, the dominant payment method in India.
 - Prevent selling expired or near-expiry products.
 - Build customer trust through authenticity badges, certifications, verified reviews, and clear policies.
 - Give the admin full control of products, stock, orders, and content without writing code.
@@ -73,8 +73,8 @@ Build a production-ready, mobile-first e-commerce platform to sell food suppleme
 - Guest checkout with order lookup.
 - Admin panel: dashboard, products, categories, brands, inventory/batches, orders, customers, coupons, reviews, banners/pages/FAQ, reports, settings, audit log.
 - Authentication: email/password, JWT access + rotating refresh tokens, RBAC, password reset, email verification.
-- Payments: COD live first; bKash, Nagad, and SSLCommerz integrations retained behind feature flags and enabled as onboarding completes.
-- Shipping: zone-based fees (inside/outside Dhaka), free-shipping threshold, manual courier tracking number.
+- Payments: COD live first; UPI, cards, and cards integrations retained behind feature flags and enabled as onboarding completes.
+- Shipping: zone-based fees (inside/outside Kolkata), free-shipping threshold, manual courier tracking number.
 - Inventory: stock per variant, batch/expiry, FEFO deduction, low-stock and expiry alerts.
 - Reviews: verified-purchase only, admin moderation.
 - Notifications: transactional email, optional SMS.
@@ -96,9 +96,9 @@ Build a production-ready, mobile-first e-commerce platform to sell food suppleme
 ### 2.3 Assumptions
 
 1. Single vendor, one warehouse.
-2. Prices are in BDT and VAT-inclusive (configurable note only; no tax engine in v1).
+2. Prices are in INR and VAT-inclusive (configurable note only; no tax engine in v1).
 3. Product count < 5,000; variants < 20,000; monthly orders < 5,000 at launch.
-4. COD is the primary payment method at launch. bKash, Nagad, and SSLCommerz integrations are kept in the codebase; they are enabled one by one when onboarding and credentials are ready.
+4. COD is the primary payment method at launch. UPI, cards, and cards integrations are kept in the codebase; they are enabled one by one when onboarding and credentials are ready.
 5. Admin panel lives in the same Next.js app under `/admin` (separate deployment later if needed).
 6. UI is bilingual with a header switch (Bangla default, English available); product content is entered once, optional translated fields in phase 2.
 7. Courier tracking is entered manually by admin.
@@ -150,7 +150,7 @@ Priority legend: **M** = Must for v1, **S** = Should for v1, **C** = Could / pha
 
 ### 4.1 Authentication & Accounts
 
-- **FR-AUTH-01 (M):** Register with full name, email, password, optional phone. Email must be unique (case-insensitive); phone normalized to `+8801XXXXXXXXX` and unique when provided.
+- **FR-AUTH-01 (M):** Register with full name, email, password, optional phone. Email must be unique (case-insensitive); phone normalized to `+91XXXXXXXXXX` and unique when provided.
 - **FR-AUTH-02 (M):** Password policy: 8–128 characters; reject the top 10k common passwords (bundled list); Argon2id hashing with per-user salt.
 - **FR-AUTH-03 (M):** Login by email or phone + password. Generic error message (“Invalid credentials”) to avoid account enumeration.
 - **FR-AUTH-04 (M):** Issue short-lived JWT access token (15 min) and long-lived opaque refresh token (30 days). Refresh tokens rotate on every use; reuse of an old token revokes the whole session family.
@@ -211,13 +211,13 @@ Priority legend: **M** = Must for v1, **S** = Should for v1, **C** = Could / pha
 ### 4.6 Checkout & Orders
 
 - **FR-ORD-01 (M):** Checkout supports authenticated customers and guests. Guest provides name, phone, email, and shipping address.
-- **FR-ORD-02 (M):** Address book: label, recipient, phone, division, district, thana/area, address line, postal code, default flag. Bangladesh administrative data is seeded.
-- **FR-ORD-03 (M):** Shipping fee calculated by zone (Inside Dhaka / Outside Dhaka) and free above a configurable threshold. Estimated delivery days shown.
+- **FR-ORD-02 (M):** Address book: label, recipient, phone, division, district, thana/area, address line, postal code, default flag. India administrative data is seeded.
+- **FR-ORD-03 (M):** Shipping fee calculated by zone (Inside Kolkata / Outside Kolkata) and free above a configurable threshold. Estimated delivery days shown.
 - **FR-ORD-04 (M):** Payment method selection: COD (v1) and online gateway (if enabled).
 - **FR-ORD-05 (M):** Order summary shows subtotal, discount, shipping, total, and item count. All money is integer paisa.
 - **FR-ORD-06 (M):** Place order requires `Idempotency-Key`; duplicate submissions return the same order, never create two.
 - **FR-ORD-07 (M):** Order placement is a single DB transaction: revalidate stock → reserve stock (FEFO) → create order/items → redeem coupon → write outbox events. Partial failure rolls back everything.
-- **FR-ORD-08 (M):** Human-readable order number (`CC-YYMMDD-NNNN`) plus UUID primary key.
+- **FR-ORD-08 (M):** Human-readable order number (`PA-YYMMDD-NNNN`) plus UUID primary key.
 - **FR-ORD-09 (M):** Order statuses: `pending`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled`, `return_requested`, `returned`, `refunded`. Payment status is separate: `unpaid`, `paid`, `failed`, `refunded`, `partially_refunded`.
 - **FR-ORD-10 (M):** Every status change is recorded in `order_status_history` with actor, timestamp, and note. Customer sees a visual timeline.
 - **FR-ORD-11 (M):** Customer can cancel while status is `pending` or `confirmed`; cancellation releases reserved stock and voids coupon redemption.
@@ -233,7 +233,7 @@ Priority legend: **M** = Must for v1, **S** = Should for v1, **C** = Could / pha
 ### 4.7 Payments
 
 - **FR-PAY-01 (M):** COD: order is created as `pending`, payment status `unpaid`; admin marks payment `paid` on delivery (or via bulk action).
-- **FR-PAY-02 (S):** Online payment via bKash Checkout, Nagad, and SSLCommerz hosted checkout. All three integrations are scaffolded from day one and enabled per provider when credentials/onboarding are ready. Backend initiates payment with a server-generated amount and order reference; the client never supplies the amount.
+- **FR-PAY-02 (S):** Online payment via UPI Checkout, cards, and cards hosted checkout. All three integrations are scaffolded from day one and enabled per provider when credentials/onboarding are ready. Backend initiates payment with a server-generated amount and order reference; the client never supplies the amount.
 - **FR-PAY-03 (S):** Verify gateway callback/webhook signature (or hash) before trusting it; validate amount, currency, and order reference.
 - **FR-PAY-04 (S):** Webhook processing is idempotent: a unique `(provider, provider_txn_id)` constraint prevents double application.
 - **FR-PAY-05 (S):** Payment failures leave the order retryable until reservation expiry; failed attempts are logged with raw provider response (PII-free).
@@ -287,7 +287,7 @@ Priority legend: **M** = Must for v1, **S** = Should for v1, **C** = Could / pha
 - **FR-NOT-01 (M):** Transactional email: verification, password reset, order confirmation, payment result, shipped, delivered, cancelled, return update.
 - **FR-NOT-02 (M):** Email delivery goes through an outbox table processed by a background worker with exponential retry (max 5 attempts), so checkout never blocks on SMTP.
 - **FR-NOT-03 (M):** Branded, responsive HTML email templates with plain-text fallback.
-- **FR-NOT-04 (S):** SMS for order confirmation and delivery (Bangladesh SMS provider), feature-flagged.
+- **FR-NOT-04 (S):** SMS for order confirmation and delivery (India SMS provider), feature-flagged.
 - **FR-NOT-05 (S):** In-app notifications for customers (order status, return updates) with read/unread state.
 - **FR-NOT-06 (S):** Admin low-stock and new-order alerts.
 
@@ -327,7 +327,7 @@ Priority legend: **M** = Must for v1, **S** = Should for v1, **C** = Could / pha
 
 ### 4.16 Reports & Analytics
 
-- **FR-RPT-01 (M):** Server-side date-range reports listed in FR-ADM-09, with timezone Asia/Dhaka.
+- **FR-RPT-01 (M):** Server-side date-range reports listed in FR-ADM-09, with timezone Asia/Kolkata.
 - **FR-RPT-02 (M):** CSV export streams results; no full-table loads into memory.
 - **FR-RPT-03 (S):** Privacy-friendly analytics (Plausible/Umami) and GA4 e-commerce events: `view_item`, `add_to_cart`, `begin_checkout`, `purchase`.
 - **FR-RPT-04 (S):** Daily sales summary email to admin.
@@ -353,7 +353,7 @@ Priority legend: **M** = Must for v1, **S** = Should for v1, **C** = Could / pha
 | Naming | `snake_case` for JSON fields |
 | IDs | UUIDv7 (app-generated), public-facing; order numbers separate |
 | Money | Integer paisa (`BIGINT`), never floats |
-| Timestamps | ISO 8601 UTC (`2026-11-27T10:15:30Z`); display in Asia/Dhaka |
+| Timestamps | ISO 8601 UTC (`2026-11-27T10:15:30Z`); display in Asia/Kolkata |
 | Dates | `YYYY-MM-DD` |
 | Pagination | `?page=1&limit=24&sort=-created_at`; max limit 100 |
 | Filtering | Explicit whitelisted query params; unknown params rejected or ignored consistently |
@@ -624,7 +624,7 @@ PostgreSQL 16+ (17 recommended). All tables use `snake_case`, `created_at`/`upda
 | `outbox_events` | id, event_type, payload (jsonb), status, attempts, next_attempt_at, last_error, created_at, processed_at |
 | `idempotency_keys` | key, user_id, endpoint, request_hash, response_status, response_body, created_at, expires_at |
 | `search_synonyms` | term, synonyms (text[]) — optional |
-| `geo_divisions` / `geo_districts` / `geo_thanas` | Seed data for Bangladesh addresses |
+| `geo_divisions` / `geo_districts` / `geo_thanas` | Seed data for India addresses |
 
 ### 6.2 Relationships (summary)
 
@@ -651,7 +651,7 @@ PostgreSQL 16+ (17 recommended). All tables use `snake_case`, `created_at`/`upda
 - Coupon redemption is created inside the order transaction.
 - Review aggregates updated in the same transaction as moderation.
 - Audit `before`/`after` values contain no passwords, tokens, or card data.
-- Timezone: store UTC; report/display Asia/Dhaka.
+- Timezone: store UTC; report/display Asia/Kolkata.
 
 ---
 
@@ -738,7 +738,7 @@ PostgreSQL 16+ (17 recommended). All tables use `snake_case`, `created_at`/`upda
 ### 7.9 Internationalization & localization
 
 - UI languages: Bangla (default) and English via `next-intl`; all strings externalized.
-- BDT formatting (`৳1,250`), Asia/Dhaka timezone, local phone/address formats.
+- INR formatting (`₹1,250`), Asia/Kolkata timezone, local phone/address formats.
 - Product content is single-language in v1; optional translated fields later.
 - Bangla font (e.g., Hind Siliguri / Anek Bangla) with proper line-height; no font flash.
 
@@ -796,8 +796,8 @@ PostgreSQL 16+ (17 recommended). All tables use `snake_case`, `created_at`/`upda
                        │
               ┌────────▼─────────┐
               │ Payment gateways │
-              │ bKash / Nagad /  │
-              │ SSLCommerz       │
+              │ UPI / cards /  │
+              │ cards       │
               └──────────────────┘
 ```
 
@@ -1216,7 +1216,7 @@ Add 20% buffer for gateway approvals and compliance review.
 | Cloudinary outage | Medium | Cached/optimized images, Next image cache, placeholder fallback |
 | Scope creep (subscriptions, marketplace, apps) | Medium | Phase gates, MVP cut line, change control |
 | Solo-developer timeline slip | Medium | 20% buffer, prioritize Phase 0–3, parallelize frontend/backend |
-| Bangladesh-specific search quality (Bangla) | Medium | Trigram + synonyms, analytics on zero-result queries, tune iteratively |
+| India-specific search quality (Bangla) | Medium | Trigram + synonyms, analytics on zero-result queries, tune iteratively |
 | Email deliverability | Medium | SPF/DKIM/DMARC, reputable SMTP provider, plain-text fallback |
 | Secret leakage | High | Env-only secrets, secret scanning, rotation runbook |
 
@@ -1226,8 +1226,8 @@ Add 20% buffer for gateway approvals and compliance review.
 
 ### 15.1 Resolved (27 Nov 2026)
 
-1. **Brand:** Cross Cart.
-2. **Payments:** keep COD, bKash, Nagad, and SSLCommerz; COD live first, online providers feature-flagged until credentials are available.
+1. **Brand:** Pink Aura Wellness.
+2. **Payments:** keep COD, UPI, cards, and cards; COD live first, online providers feature-flagged until credentials are available.
 3. **Language:** Bangla + English switch in the header; Bangla default.
 
 ### 15.2 Remaining questions
@@ -1243,7 +1243,7 @@ Add 20% buffer for gateway approvals and compliance review.
 9. **Legal:** Who provides the reviewed Terms, Privacy, Refund, Shipping, and Supplement Disclaimer text?
 10. **Analytics/marketing:** GA4, Meta Pixel, or privacy-friendly analytics? Cookie consent required?
 11. **Email/SMS providers:** Existing accounts (SMTP, SSLWireless, etc.) or should we choose?
-12. **Gateway onboarding:** When will bKash/Nagad/SSLCommerz merchant credentials be available?
+12. **Gateway onboarding:** When will UPI/cards/cards merchant credentials be available?
 13. **Domain/logo:** Final domain and logo files?
 
 ---

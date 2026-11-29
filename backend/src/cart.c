@@ -642,7 +642,7 @@ json_object *cc_cart_json(
     json_object_object_add(cart, "items", items);
     json_object_object_add(cart, "item_count", json_object_new_int64(item_count));
     json_object_object_add(cart, "subtotal", json_object_new_int64(subtotal));
-    json_object_object_add(cart, "currency", json_object_new_string("BDT"));
+    json_object_object_add(cart, "currency", json_object_new_string("INR"));
 
     return cart;
 }

@@ -11,7 +11,7 @@ import { register, useAuth } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^(?:\+?88)?01[3-9]\d{8}$/;
+const phonePattern = /^(?:\+?91|0)?[6-9]\d{9}$/;
 
 const inputClass =
   "h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10";
@@ -157,7 +157,7 @@ export function RegisterForm({ redirectTo }: { redirectTo?: string } = {}) {
             value={form.phone}
             onChange={(event) => update("phone", event.target.value)}
             className={inputClass}
-            placeholder="01XXXXXXXXX"
+            placeholder="98300 12345"
           />
         </div>
       </div>

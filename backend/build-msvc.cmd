@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
 
-rem Build Cross Cart with MSVC for local Windows verification.
+rem Build Pink Aura Wellness with MSVC for local Windows verification.
 rem Run from a normal cmd/PowerShell; VsDevCmd is located automatically.
 rem Dependencies are the MSYS2 UCRT64 libraries already used by the project.
 
@@ -53,7 +53,7 @@ echo [1/4] Compiling CivetWeb...
 cl /nologo /c /TC /O2 /W0 /D_CRT_SECURE_NO_WARNINGS /DNO_SSL /DUSE_IPV6 /DUSE_STACK_SIZE=102400 /I "%CIVET_INC%" /Fo"%OUT%\civetweb.obj" "%CIVET_C%"
 if errorlevel 1 exit /b 1
 
-echo [2/4] Compiling Cross Cart...
+echo [2/4] Compiling Pink Aura Wellness...
 for %%f in ("%ROOT%\src\*.c") do (
   cl /nologo /c /TC /O2 /W0 /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE /D_POSIX_C_SOURCE=200809L /I "%SHIM%" /I "%ROOT%\src" /I "%CIVET_INC%" /Fo"%OUT%\%%~nf.obj" "%%f"
   if errorlevel 1 exit /b 1

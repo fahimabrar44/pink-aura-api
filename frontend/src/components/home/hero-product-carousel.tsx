@@ -129,7 +129,7 @@ export function HeroProductCarousel({ products }: { products: Product[] }) {
               key={product.slug}
               aria-hidden={!front}
               className={cn(
-                "col-start-1 row-start-1 overflow-hidden rounded-[2.2rem] bg-forest-deep p-3 shadow-[0_32px_70px_-40px_rgba(27,61,46,0.8)] sm:rounded-[2.4rem] sm:p-3.5",
+                "col-start-1 row-start-1 overflow-hidden rounded-[2.2rem] bg-forest-deep p-3 shadow-[0_32px_70px_-40px_rgba(85,24,42,0.8)] sm:rounded-[2.4rem] sm:p-3.5",
                 front ? "pointer-events-auto" : "pointer-events-none",
               )}
               style={{
@@ -156,7 +156,7 @@ export function HeroProductCarousel({ products }: { products: Product[] }) {
               <Link
                 href={`/product/${product.slug}`}
                 aria-label={product.name[locale]}
-                className="group relative block rounded-[1.65rem] bg-[#f1e7d3] p-2"
+                className="group relative block rounded-[1.65rem] bg-[#fbe7ed] p-2"
               >
                 <ProductVisual
                   kind={product.kind}

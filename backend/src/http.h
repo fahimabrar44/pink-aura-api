@@ -26,7 +26,7 @@ int cc_http_send_json_ex(
     size_t header_count
 );
 
-/* Send the standard Cross Cart error envelope. Returns the HTTP status. */
+/* Send the standard Pink Aura Wellness error envelope. Returns the HTTP status. */
 int cc_http_send_error(
     struct mg_connection *conn,
     int status,

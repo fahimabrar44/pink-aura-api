@@ -31,14 +31,14 @@ int cc_validate_email(const char *email);
 int cc_normalize_email(const char *input, char *out, size_t out_size);
 
 /*
- * Normalize a Bangladeshi mobile number to +8801XXXXXXXXX.
- * Accepts 01XXXXXXXXX, 8801XXXXXXXXX and +8801XXXXXXXXX, with optional
- * spaces, dashes, dots and parentheses. out_size should be at least 15.
+ * Normalize an Indian mobile number to +91XXXXXXXXXX.
+ * Accepts 0XXXXXXXXXX, 91XXXXXXXXXX and +91XXXXXXXXXX, with optional
+ * spaces, dashes, dots and parentheses. out_size should be at least 14.
  * Returns 0 on success, -1 when the number is invalid.
  */
 int cc_normalize_phone(const char *input, char *out, size_t out_size);
 
-/* 1 when phone is already in canonical +8801[3-9][0-9]{8} form. */
+/* 1 when phone is already in canonical +91[6-9][0-9]{9} form. */
 int cc_validate_phone(const char *phone);
 
 /* Password policy: 8..128 UTF-8 code points and at most 512 bytes. */
