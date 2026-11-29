@@ -2,16 +2,18 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { Loader2, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Plus, Star, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   ApiError,
   apiRequest,
   type AdminProductDetail,
+  type AdminProductImage,
   type AdminProductVariant,
 } from "@/lib/api";
 import { authorizedRequest } from "@/lib/auth-store";
+import { cloudinaryConfigured, uploadProductImage } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 
 const inputClass =
@@ -49,7 +51,6 @@ type ProductForm = {
   kind: string;
   seo_title: string;
   seo_description: string;
-  image_url: string;
   highlights_bn: string;
   highlights_en: string;
   variant_name: string;
@@ -57,6 +58,19 @@ type ProductForm = {
   stock_quantity: string;
   batch_no: string;
   expiry_date: string;
+};
+
+type ProductImageDraft = {
+  id?: string;
+  url: string;
+  public_id: string;
+  alt_text: string;
+  is_primary: boolean;
+};
+
+type PendingUpload = {
+  id: string;
+  name: string;
 };
 
 const blankForm: ProductForm = {
@@ -82,7 +96,6 @@ const blankForm: ProductForm = {
   kind: "bottle",
   seo_title: "",
   seo_description: "",
-  image_url: "",
   highlights_bn: "",
   highlights_en: "",
   variant_name: "Default",
@@ -117,7 +130,6 @@ function toForm(product: AdminProductDetail): ProductForm {
     kind: product.kind ?? "bottle",
     seo_title: product.seo_title ?? "",
     seo_description: product.seo_description ?? "",
-    image_url: product.image_url ?? "",
     highlights_bn: (product.highlights.bn ?? []).join("\n"),
     highlights_en: (product.highlights.en ?? []).join("\n"),
     variant_name: "",
@@ -133,6 +145,55 @@ function lines(text: string) {
     .split("\n")
     .map((value) => value.trim())
     .filter(Boolean);
+}
+
+function toImages(product: AdminProductDetail): ProductImageDraft[] {
+  const rows: AdminProductImage[] =
+    product.images && product.images.length > 0
+      ? product.images
+      : product.image_url
+        ? [
+            {
+              url: product.image_url,
+              public_id: "",
+              alt_text: product.name.en || "Product image",
+              sort_order: 0,
+              is_primary: true,
+            },
+          ]
+        : [];
+
+  return rows.map((image) => ({
+    id: image.id,
+    url: image.url,
+    public_id: image.public_id ?? "",
+    alt_text: image.alt_text ?? "",
+    is_primary: Boolean(image.is_primary),
+  }));
+}
+
+function normalizeImages(images: ProductImageDraft[]): ProductImageDraft[] {
+  if (images.length === 0) {
+    return [];
+  }
+
+  const primaryIndex = images.findIndex((image) => image.is_primary);
+  const chosen = primaryIndex >= 0 ? primaryIndex : 0;
+
+  return images.map((image, index) => ({
+    ...image,
+    is_primary: index === chosen,
+  }));
+}
+
+function imagePayload(images: ProductImageDraft[]) {
+  return images.map((image, index) => ({
+    url: image.url,
+    public_id: image.public_id,
+    alt_text: image.alt_text,
+    sort_order: index,
+    is_primary: image.is_primary,
+  }));
 }
 
 function bdt(value: string, required = false) {
@@ -177,6 +238,13 @@ export function AdminProductEditor({
     expiry_date: "",
     mfg_date: "",
   });
+  const [images, setImages] = useState<ProductImageDraft[]>([]);
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
+  const [uploadError, setUploadError] = useState("");
+  const [savingImages, setSavingImages] = useState(false);
+  const [manualUrl, setManualUrl] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cloudinaryReady = cloudinaryConfigured();
 
   useEffect(() => {
     let active = true;
@@ -214,6 +282,7 @@ export function AdminProductEditor({
         }
         setProduct(response.product);
         setForm(toForm(response.product));
+        setImages(toImages(response.product));
         setStockDraft((current) => ({
           ...current,
           variant_id: response.product.variants[0]?.id ?? "",
@@ -240,6 +309,155 @@ export function AdminProductEditor({
     if (error) {
       setError("");
     }
+  }
+
+  async function persistImages(next: ProductImageDraft[]) {
+    if (!productId) {
+      return;
+    }
+
+    setSavingImages(true);
+
+    try {
+      const response = await authorizedRequest<{ product: AdminProductDetail }>(
+        `/admin/products/${productId}/images`,
+        { method: "PUT", body: { images: imagePayload(next) } },
+      );
+      setProduct(response.product);
+      setImages(toImages(response.product));
+      setUploadError("");
+    } catch (caught) {
+      setUploadError(
+        caught instanceof ApiError
+          ? caught.message
+          : "Could not save the product images.",
+      );
+    } finally {
+      setSavingImages(false);
+    }
+  }
+
+  async function handleFiles(fileList: FileList | File[] | null) {
+    if (!fileList || pendingUploads.length > 0) {
+      return;
+    }
+
+    const files = Array.from(fileList);
+
+    if (files.length === 0) {
+      return;
+    }
+
+    const available = 7 - images.length;
+
+    if (available <= 0) {
+      setUploadError("You can add up to 7 images.");
+      return;
+    }
+
+    const accepted = files.slice(0, available);
+
+    if (files.length > available) {
+      setUploadError(`Only ${available} more image(s) can be added.`);
+    } else {
+      setUploadError("");
+    }
+
+    const pending = accepted.map((file, index) => ({
+      id: `${Date.now()}-${index}-${file.name}`,
+      name: file.name,
+    }));
+    setPendingUploads((current) => [...current, ...pending]);
+
+    const uploaded: ProductImageDraft[] = [];
+    const failed: string[] = [];
+
+    for (let index = 0; index < accepted.length; index += 1) {
+      try {
+        const result = await uploadProductImage(accepted[index]);
+        uploaded.push({
+          url: result.secure_url,
+          public_id: result.public_id,
+          alt_text: form.name_en.trim() || product?.name.en || "Product image",
+          is_primary: false,
+        });
+      } catch (caught) {
+        failed.push(
+          caught instanceof Error ? caught.message : accepted[index].name,
+        );
+      } finally {
+        setPendingUploads((current) =>
+          current.filter((item) => item.id !== pending[index].id),
+        );
+      }
+    }
+
+    if (uploaded.length > 0) {
+      const next = normalizeImages([...images, ...uploaded]);
+      setImages(next);
+      await persistImages(next);
+    }
+
+    if (failed.length > 0) {
+      setUploadError(failed.join(" "));
+    }
+  }
+
+  async function handleRemoveImage(index: number) {
+    const next = normalizeImages(
+      images.filter((_, itemIndex) => itemIndex !== index),
+    );
+    setImages(next);
+    await persistImages(next);
+  }
+
+  async function handlePrimaryImage(index: number) {
+    const next = images.map((image, itemIndex) => ({
+      ...image,
+      is_primary: itemIndex === index,
+    }));
+    setImages(next);
+    await persistImages(next);
+  }
+
+  async function handleMoveImage(index: number, direction: -1 | 1) {
+    const target = index + direction;
+
+    if (target < 0 || target >= images.length) {
+      return;
+    }
+
+    const next = [...images];
+    [next[index], next[target]] = [next[target], next[index]];
+    setImages(next);
+    await persistImages(next);
+  }
+
+  async function handleAddManualUrl() {
+    const url = manualUrl.trim();
+
+    if (!url || (!url.startsWith("https://") && !url.startsWith("http://"))) {
+      setUploadError("Image URL must start with https:// or http://.");
+      return;
+    }
+
+    if (images.length >= 7) {
+      setUploadError("You can add up to 7 images.");
+      return;
+    }
+
+    const next = normalizeImages([
+      ...images,
+      {
+        url,
+        public_id: "",
+        alt_text: form.name_en.trim() || product?.name.en || "Product image",
+        is_primary: false,
+      },
+    ]);
+    setManualUrl("");
+    setImages(next);
+    await persistImages(next);
   }
 
   function buildBody() {
@@ -274,7 +492,6 @@ export function AdminProductEditor({
       kind: form.kind.trim(),
       seo_title: form.seo_title.trim(),
       seo_description: form.seo_description.trim(),
-      image_url: form.image_url.trim(),
       highlights: {
         bn: lines(form.highlights_bn),
         en: lines(form.highlights_en),
@@ -301,17 +518,28 @@ export function AdminProductEditor({
           throw new Error("A variant SKU is required.");
         }
 
-        await authorizedRequest("/admin/products", {
-          method: "POST",
-          body: {
-            ...body,
-            variant_name: form.variant_name.trim() || "Default",
-            variant_sku: form.variant_sku.trim(),
-            stock_quantity: Number(form.stock_quantity || "0"),
-            batch_no: form.batch_no.trim(),
-            expiry_date: form.expiry_date || undefined,
+        const created = await authorizedRequest<{ product: AdminProductDetail }>(
+          "/admin/products",
+          {
+            method: "POST",
+            body: {
+              ...body,
+              variant_name: form.variant_name.trim() || "Default",
+              variant_sku: form.variant_sku.trim(),
+              stock_quantity: Number(form.stock_quantity || "0"),
+              batch_no: form.batch_no.trim(),
+              expiry_date: form.expiry_date || undefined,
+            },
           },
-        });
+        );
+
+        if (images.length > 0 && created.product?.id) {
+          await authorizedRequest(`/admin/products/${created.product.id}/images`, {
+            method: "PUT",
+            body: { images: imagePayload(normalizeImages(images)) },
+          });
+        }
+
         await onSaved();
         onClose();
         return;
@@ -559,30 +787,6 @@ export function AdminProductEditor({
                     ) : null}
                   </select>
                 </label>
-                <label className="block sm:col-span-2">
-                  <span className="mb-1 block text-[9.5px] font-semibold text-forest-deep">
-                    Product image URL
-                  </span>
-                  <input
-                    value={form.image_url}
-                    onChange={(event) => update("image_url", event.target.value)}
-                    placeholder="https://res.cloudinary.com/.../product.jpg"
-                    className={inputClass}
-                  />
-                  <span className="mt-1 block text-[9px] leading-4 text-muted-foreground">
-                    Upload the image to Cloudinary or any HTTPS host, then paste the direct
-                    image URL. Leave empty to keep the generated product visual.
-                  </span>
-                </label>
-                {form.image_url.trim() ? (
-                  <div className="overflow-hidden rounded-xl border border-border/60 bg-sand/30 p-2 sm:col-span-2">
-                    <img
-                      src={form.image_url.trim()}
-                      alt="Product preview"
-                      className="mx-auto max-h-48 object-contain"
-                    />
-                  </div>
-                ) : null}
                 <label className="block">
                   <span className="mb-1 block text-[9.5px] font-semibold text-forest-deep">
                     Selling price (INR)
@@ -835,6 +1039,167 @@ export function AdminProductEditor({
                   </button>
                 ) : null}
               </div>
+            </section>
+
+            <section className="rounded-2xl border border-border/70 bg-card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                    Product images
+                  </h3>
+                  <p className="mt-1 text-[9.5px] leading-4 text-muted-foreground">
+                    Upload up to 7 photos. The starred image is used on cards and the product page.
+                  </p>
+                </div>
+                <span className="rounded-full bg-forest/8 px-2.5 py-1 text-[9px] font-bold text-forest">
+                  {images.length}/7
+                </span>
+              </div>
+
+              {uploadError ? (
+                <p className="mt-2 rounded-xl bg-clay/5 px-3 py-2 text-[10.5px] font-medium text-clay">
+                  {uploadError}
+                </p>
+              ) : null}
+
+              {!cloudinaryReady ? (
+                <p className="mt-2 rounded-xl bg-gold/10 px-3 py-2 text-[10px] leading-4 text-forest-deep">
+                  Cloudinary upload is not configured. Add NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME and
+                  NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET, or paste an image URL below.
+                </p>
+              ) : null}
+
+              <div
+                className="mt-3"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  void handleFiles(event.dataTransfer.files);
+                }}
+              >
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {images.map((image, index) => (
+                    <div
+                      key={image.id ?? `${image.url}-${index}`}
+                      className="group relative aspect-square overflow-hidden rounded-xl border border-border/70 bg-sand/30"
+                    >
+                      <img
+                        src={image.url}
+                        alt={image.alt_text || "Product image"}
+                        className="h-full w-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-1 bg-gradient-to-b from-forest-deep/65 to-transparent p-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handlePrimaryImage(index)}
+                          aria-label="Make primary image"
+                          className={cn(
+                            "flex size-6 items-center justify-center rounded-full backdrop-blur transition-colors",
+                            image.is_primary
+                              ? "bg-gold text-forest-deep"
+                              : "bg-cream/80 text-forest-deep hover:bg-gold/80",
+                          )}
+                        >
+                          <Star
+                            className="size-3"
+                            fill={image.is_primary ? "currentColor" : "none"}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveImage(index)}
+                          aria-label="Remove image"
+                          className="flex size-6 items-center justify-center rounded-full bg-cream/80 text-clay backdrop-blur transition-colors hover:bg-clay hover:text-cream"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-forest-deep/70 px-1 py-1 text-cream backdrop-blur">
+                        <button
+                          type="button"
+                          onClick={() => void handleMoveImage(index, -1)}
+                          disabled={index === 0}
+                          aria-label="Move image earlier"
+                          className="flex size-6 items-center justify-center rounded-full disabled:opacity-30"
+                        >
+                          <ArrowLeft className="size-3" />
+                        </button>
+                        <span className="text-[8px] font-bold uppercase tracking-[0.08em]">
+                          {image.is_primary ? "Primary" : index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleMoveImage(index, 1)}
+                          disabled={index === images.length - 1}
+                          aria-label="Move image later"
+                          className="flex size-6 items-center justify-center rounded-full disabled:opacity-30"
+                        >
+                          <ArrowRight className="size-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {pendingUploads.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex aspect-square flex-col items-center justify-center rounded-xl border border-dashed border-forest/25 bg-forest/5 px-2 text-center"
+                    >
+                      <Loader2 className="size-4 animate-spin text-forest" />
+                      <span className="mt-1.5 line-clamp-2 text-[8px] font-medium text-muted-foreground">
+                        {item.name}
+                      </span>
+                    </div>
+                  ))}
+
+                  {images.length + pendingUploads.length < 7 ? (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={pendingUploads.length > 0 || savingImages}
+                      className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-forest/30 bg-forest/5 px-2 text-center text-forest transition-colors hover:border-forest/60 hover:bg-forest/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <ImagePlus className="size-4" />
+                      <span className="text-[8.5px] font-semibold leading-3">
+                        Add images
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(event) => {
+                    void handleFiles(event.target.files);
+                    event.target.value = "";
+                  }}
+                />
+              </div>
+
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input
+                  value={manualUrl}
+                  onChange={(event) => setManualUrl(event.target.value)}
+                  placeholder="Or paste an HTTPS image URL"
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddManualUrl()}
+                  disabled={savingImages}
+                  className="h-9 shrink-0 rounded-xl bg-forest px-3 text-[10.5px] font-semibold text-cream transition-colors hover:bg-forest-deep disabled:opacity-50"
+                >
+                  Add URL
+                </button>
+              </div>
+
+              <p className="mt-2 text-[9px] leading-4 text-muted-foreground">
+                JPG, PNG or WebP · max 8MB each · up to 7 images. Drag and drop is supported.
+              </p>
             </section>
 
             {product ? (

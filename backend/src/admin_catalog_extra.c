@@ -52,7 +52,6 @@ typedef struct cc_admin_product_input {
     char highlights[CC_ADMIN_HIGHLIGHTS_SIZE];
     char seo_title[CC_ADMIN_NAME_SIZE];
     char seo_description[CC_ADMIN_SEO_DESC_SIZE];
-    char image_url[512];
 } cc_admin_product_input;
 
 static int send_product_not_found(struct mg_connection *conn)
@@ -202,11 +201,7 @@ static int load_product_input(
         "COALESCE(p.size_bn, ''), COALESCE(p.size_en, ''), COALESCE(p.pack_label, ''), "
         "p.status, p.is_featured, p.price, p.compare_at_price, p.cost_price, "
         "COALESCE(p.badge, ''), COALESCE(p.tone, ''), COALESCE(p.kind, ''), "
-        "p.highlights::text, COALESCE(p.seo_title, ''), COALESCE(p.seo_description, ''), "
-        "COALESCE(("
-        " SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id "
-        " ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1"
-        "), '') "
+        "p.highlights::text, COALESCE(p.seo_title, ''), COALESCE(p.seo_description, '') "
         "FROM products p WHERE p.id = $1::uuid AND p.deleted_at IS NULL",
         1,
         params
@@ -262,7 +257,6 @@ static int load_product_input(
     copy_column(result, 0, 23, input->highlights, sizeof input->highlights);
     copy_column(result, 0, 24, input->seo_title, sizeof input->seo_title);
     copy_column(result, 0, 25, input->seo_description, sizeof input->seo_description);
-    copy_column(result, 0, 26, input->image_url, sizeof input->image_url);
 
     PQclear(result);
     return 0;
@@ -354,14 +348,6 @@ static int apply_product_body(
     }
     if (read_optional_string(body, "seo_description", input->seo_description, sizeof input->seo_description, 0, 500, &present) != 0) {
         return cc_admin_send_validation(conn, "seo_description is too long.");
-    }
-    if (read_optional_string(body, "image_url", input->image_url, sizeof input->image_url, 0, 500, &present) != 0) {
-        return cc_admin_send_validation(conn, "image_url is too long.");
-    }
-    if (input->image_url[0] != '\0'
-        && strncmp(input->image_url, "https://", 8) != 0
-        && strncmp(input->image_url, "http://", 7) != 0) {
-        return cc_admin_send_validation(conn, "image_url must start with https:// or http://.");
     }
 
     int status_present = 0;
@@ -563,58 +549,6 @@ static int validate_product_input(
         (void)cc_strlcpy(input->highlights, "{}", sizeof input->highlights);
     }
 
-    return 0;
-}
-
-static int save_primary_image(
-    cc_db *db,
-    const char *product_id,
-    const char *image_url,
-    const char *alt_text
-)
-{
-    const char *delete_params[1] = { product_id };
-    PGresult *deleted = cc_db_exec(
-        db,
-        "DELETE FROM product_images WHERE product_id = $1::uuid",
-        1,
-        delete_params
-    );
-
-    if (deleted == NULL || !cc_db_result_ok(deleted)) {
-        if (deleted != NULL) {
-            PQclear(deleted);
-        }
-        return -1;
-    }
-
-    PQclear(deleted);
-
-    if (image_url == NULL || image_url[0] == '\0') {
-        return 0;
-    }
-
-    const char *safe_alt = alt_text != NULL && alt_text[0] != '\0'
-        ? alt_text
-        : "Product image";
-    const char *insert_params[3] = { product_id, image_url, safe_alt };
-    PGresult *inserted = cc_db_exec(
-        db,
-        "INSERT INTO product_images "
-        "(product_id, cloudinary_public_id, url, alt_text, sort_order, is_primary) "
-        "VALUES ($1::uuid, 'external:' || $1::text, $2, $3, 0, true)",
-        3,
-        insert_params
-    );
-
-    if (inserted == NULL || !cc_db_result_ok(inserted)) {
-        if (inserted != NULL) {
-            PQclear(inserted);
-        }
-        return -1;
-    }
-
-    PQclear(inserted);
     return 0;
 }
 
@@ -844,6 +778,43 @@ static json_object *build_product_detail(cc_db *db, const char *product_id, int 
 
     PQclear(batch_result);
     json_object_object_add(product, "batches", batches);
+
+    PGresult *image_result = cc_db_exec(
+        db,
+        "SELECT id::text, url, cloudinary_public_id, alt_text, sort_order, is_primary "
+        "FROM product_images WHERE product_id = $1::uuid "
+        "ORDER BY is_primary DESC, sort_order, id",
+        1,
+        params
+    );
+
+    json_object *images = json_object_new_array();
+
+    if (images != NULL && image_result != NULL && cc_db_result_ok(image_result)) {
+        for (int row = 0; row < PQntuples(image_result); ++row) {
+            json_object *image = json_object_new_object();
+
+            if (image == NULL) {
+                continue;
+            }
+
+            cc_api_add_pg_string(image, "id", image_result, row, 0);
+            cc_api_add_pg_string(image, "url", image_result, row, 1);
+            cc_api_add_pg_string(image, "public_id", image_result, row, 2);
+            cc_api_add_pg_string(image, "alt_text", image_result, row, 3);
+            cc_api_add_pg_int64(image, "sort_order", image_result, row, 4);
+            cc_api_add_pg_bool(image, "is_primary", image_result, row, 5);
+            json_object_array_add(images, image);
+        }
+    }
+
+    if (image_result != NULL) {
+        PQclear(image_result);
+    }
+
+    if (images != NULL) {
+        json_object_object_add(product, "images", images);
+    }
 
     return product;
 }
@@ -1260,11 +1231,6 @@ static int handle_product_create(
         return variant_status;
     }
 
-    if (save_primary_image(db, product_id, input.image_url, input.name_en) != 0) {
-        cc_admin_transaction_rollback(db);
-        return cc_admin_send_db_unavailable(conn);
-    }
-
     if (cc_admin_transaction_commit(db) != 0) {
         cc_admin_transaction_rollback(db);
         return cc_admin_send_db_unavailable(conn);
@@ -1382,11 +1348,6 @@ static int handle_product_full_update(
     }
 
     PQclear(result);
-
-    if (save_primary_image(db, product_id, input.image_url, input.name_en) != 0) {
-        json_object_put(body);
-        return cc_admin_send_db_unavailable(conn);
-    }
 
     const char *variant_count_params[1] = { product_id };
     PGresult *variant_count = cc_db_exec(
@@ -2249,6 +2210,254 @@ static int handle_inventory_delete(
     return cc_http_send_empty_ex(conn, 204, NULL, 0);
 }
 
+static int handle_product_images(
+    struct mg_connection *conn,
+    cc_db *db,
+    const cc_auth_context *context,
+    const char *product_id
+)
+{
+    if (!cc_validate_uuid(product_id)) {
+        return send_product_not_found(conn);
+    }
+
+    json_object *body = NULL;
+    const int body_status = cc_api_read_json(conn, &body);
+
+    if (body_status != 0) {
+        return body_status;
+    }
+
+    json_object *images = NULL;
+
+    if (!json_object_object_get_ex(body, "images", &images)
+        || images == NULL
+        || !json_object_is_type(images, json_type_array)) {
+        json_object_put(body);
+        return cc_admin_send_validation(conn, "images must be an array.");
+    }
+
+    const int count = (int)json_object_array_length(images);
+
+    if (count > 7) {
+        json_object_put(body);
+        return cc_admin_send_validation(conn, "A product can have at most 7 images.");
+    }
+
+    int primary_index = 0;
+    int primary_found = 0;
+
+    for (int index = 0; index < count; ++index) {
+        json_object *item = json_object_array_get_idx(images, index);
+
+        if (item == NULL || !json_object_is_type(item, json_type_object)) {
+            json_object_put(body);
+            return cc_admin_send_validation(conn, "Each image must be an object.");
+        }
+
+        json_object *url_value = NULL;
+
+        if (!json_object_object_get_ex(item, "url", &url_value)
+            || url_value == NULL
+            || !json_object_is_type(url_value, json_type_string)) {
+            json_object_put(body);
+            return cc_admin_send_validation(conn, "Each image needs a url.");
+        }
+
+        const char *url = json_object_get_string(url_value);
+        const size_t url_length = url != NULL ? strlen(url) : 0;
+
+        if (url_length == 0 || url_length > 500
+            || (strncmp(url, "https://", 8) != 0 && strncmp(url, "http://", 7) != 0)) {
+            json_object_put(body);
+            return cc_admin_send_validation(
+                conn,
+                "image url must start with https:// or http://."
+            );
+        }
+
+        json_object *public_id_value = NULL;
+
+        if (json_object_object_get_ex(item, "public_id", &public_id_value)
+            && public_id_value != NULL
+            && !json_object_is_type(public_id_value, json_type_null)) {
+            if (!json_object_is_type(public_id_value, json_type_string)
+                || strlen(json_object_get_string(public_id_value)) > 200) {
+                json_object_put(body);
+                return cc_admin_send_validation(conn, "public_id is too long.");
+            }
+        }
+
+        json_object *alt_value = NULL;
+
+        if (json_object_object_get_ex(item, "alt_text", &alt_value)
+            && alt_value != NULL
+            && !json_object_is_type(alt_value, json_type_null)) {
+            if (!json_object_is_type(alt_value, json_type_string)
+                || strlen(json_object_get_string(alt_value)) > 200) {
+                json_object_put(body);
+                return cc_admin_send_validation(conn, "alt_text is too long.");
+            }
+        }
+
+        json_object *primary_value = NULL;
+        int is_primary = 0;
+
+        if (json_object_object_get_ex(item, "is_primary", &primary_value)
+            && primary_value != NULL
+            && !json_object_is_type(primary_value, json_type_null)) {
+            if (!json_object_is_type(primary_value, json_type_boolean)) {
+                json_object_put(body);
+                return cc_admin_send_validation(conn, "is_primary must be true or false.");
+            }
+            is_primary = json_object_get_boolean(primary_value);
+        }
+
+        if (is_primary && !primary_found) {
+            primary_index = index;
+            primary_found = 1;
+        }
+    }
+
+    if (cc_admin_transaction_begin(db) != 0) {
+        json_object_put(body);
+        return cc_admin_send_db_unavailable(conn);
+    }
+
+    const char *delete_params[1] = { product_id };
+    PGresult *deleted = cc_db_exec(
+        db,
+        "DELETE FROM product_images WHERE product_id = $1::uuid",
+        1,
+        delete_params
+    );
+
+    if (deleted == NULL || !cc_db_result_ok(deleted)) {
+        if (deleted != NULL) {
+            PQclear(deleted);
+        }
+        cc_admin_transaction_rollback(db);
+        json_object_put(body);
+        return cc_admin_send_db_unavailable(conn);
+    }
+
+    PQclear(deleted);
+
+    for (int index = 0; index < count; ++index) {
+        json_object *item = json_object_array_get_idx(images, index);
+        json_object *url_value = NULL;
+        json_object *public_id_value = NULL;
+        json_object *alt_value = NULL;
+        (void)json_object_object_get_ex(item, "url", &url_value);
+        const char *url = json_object_get_string(url_value);
+        const char *public_id = "";
+        const char *alt_text = "";
+
+        if (json_object_object_get_ex(item, "public_id", &public_id_value)
+            && public_id_value != NULL
+            && json_object_is_type(public_id_value, json_type_string)) {
+            public_id = json_object_get_string(public_id_value);
+        }
+
+        if (json_object_object_get_ex(item, "alt_text", &alt_value)
+            && alt_value != NULL
+            && json_object_is_type(alt_value, json_type_string)) {
+            alt_text = json_object_get_string(alt_value);
+        }
+
+        char public_key[256];
+
+        if (public_id != NULL && public_id[0] != '\0') {
+            char raw_public_id[201];
+
+            if (strncmp(public_id, "external:", 9) == 0) {
+                raw_public_id[0] = '\0';
+            } else {
+                const size_t product_length = strlen(product_id);
+
+                if (strncmp(public_id, product_id, product_length) == 0
+                    && public_id[product_length] == ':') {
+                    (void)cc_strlcpy(
+                        raw_public_id,
+                        public_id + product_length + 1,
+                        sizeof raw_public_id
+                    );
+                } else {
+                    (void)cc_strlcpy(raw_public_id, public_id, sizeof raw_public_id);
+                }
+            }
+
+            if (raw_public_id[0] != '\0') {
+                (void)snprintf(
+                    public_key,
+                    sizeof public_key,
+                    "%s:%s",
+                    product_id,
+                    raw_public_id
+                );
+            } else {
+                (void)snprintf(
+                    public_key,
+                    sizeof public_key,
+                    "external:%s:%d",
+                    product_id,
+                    index
+                );
+            }
+        } else {
+            (void)snprintf(public_key, sizeof public_key, "external:%s:%d", product_id, index);
+        }
+
+        char alt_copy[201];
+        (void)cc_strlcpy(
+            alt_copy,
+            alt_text != NULL && alt_text[0] != '\0' ? alt_text : "Product image",
+            sizeof alt_copy
+        );
+
+        char sort_text[16];
+        (void)snprintf(sort_text, sizeof sort_text, "%d", index);
+
+        const char *insert_params[6] = {
+            product_id,
+            public_key,
+            url,
+            alt_copy,
+            sort_text,
+            index == primary_index ? "true" : "false"
+        };
+        PGresult *inserted = cc_db_exec(
+            db,
+            "INSERT INTO product_images "
+            "(product_id, cloudinary_public_id, url, alt_text, sort_order, is_primary) "
+            "VALUES ($1::uuid, $2, $3, $4, $5::int, $6::boolean)",
+            6,
+            insert_params
+        );
+
+        if (inserted == NULL || !cc_db_result_ok(inserted)) {
+            if (inserted != NULL) {
+                PQclear(inserted);
+            }
+            cc_admin_transaction_rollback(db);
+            json_object_put(body);
+            return cc_admin_send_db_unavailable(conn);
+        }
+
+        PQclear(inserted);
+    }
+
+    if (cc_admin_transaction_commit(db) != 0) {
+        cc_admin_transaction_rollback(db);
+        json_object_put(body);
+        return cc_admin_send_db_unavailable(conn);
+    }
+
+    json_object_put(body);
+    cc_admin_audit(db, context->user_id, "product.images", "product", product_id, NULL, NULL);
+    return send_product_detail(conn, db, product_id, 200);
+}
+
 static int parse_last_uuid(
     struct mg_connection *conn,
     const char *value,
@@ -2304,6 +2513,29 @@ int cc_admin_catalog_dispatch(
             }
 
             return -2;
+        }
+
+        if (strcmp(slash, "/images") == 0) {
+            char product_id[64];
+            const size_t id_length = (size_t)(slash - rest);
+
+            if (id_length == 0 || id_length >= sizeof product_id) {
+                return send_product_not_found(conn);
+            }
+
+            memcpy(product_id, rest, id_length);
+            product_id[id_length] = '\0';
+
+            char decoded[64];
+            if (cc_api_decode_path(product_id, decoded, sizeof decoded) != 0) {
+                return send_product_not_found(conn);
+            }
+
+            if (!cc_http_is_method(conn, "PUT")) {
+                return cc_http_send_method_not_allowed(conn, "PUT", "Use PUT for this endpoint.");
+            }
+
+            return handle_product_images(conn, db, context, decoded);
         }
 
     if (strcmp(slash, "/variants") == 0) {

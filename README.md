@@ -122,14 +122,28 @@ The storefront now renders product, shop, category, product-detail and home cont
 
 ### Product images
 
-Product photos are URL-based, so no file uploads are required:
+Product photos are uploaded directly to Cloudinary from the admin product editor. A product can have up to 7 images; the starred image is the primary image used on cards, the product page, cart and checkout.
 
-1. Upload the image to Cloudinary, your own CDN, or any HTTPS host.
-2. Copy the direct image URL (ending in `.jpg`, `.png`, `.webp`, etc.).
-3. Open **Admin → Products → Edit product** and paste it into **Product image URL**.
-4. Save the product.
+Cloudinary setup:
 
-The storefront, product cards, cart and checkout use that image automatically. Leave the field empty to keep the generated product visual. Only `https://` (or `http://` for local development) URLs are accepted.
+1. Create a free Cloudinary account and copy the **Cloud name**.
+2. Open **Settings → Upload → Upload presets → Add upload preset**.
+3. Set **Signing mode** to **Unsigned**, choose a folder such as `pink-aura/products`, and save.
+4. Add both values to the frontend environment:
+
+```bash
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your-cloud-name
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=pink-aura-products
+```
+
+Then open **Admin → Products → Edit product → Product images**:
+
+- Select multiple files or drag and drop up to 7 images.
+- Each image is uploaded to Cloudinary, and the returned `secure_url` and `public_id` are saved to the product in PostgreSQL.
+- Use the star button to choose the primary image, arrows to reorder, and the X button to remove.
+- A manual **HTTPS image URL** can still be pasted as a fallback.
+
+Accepted files are JPG, PNG or WebP up to 8MB each. If Cloudinary is not configured, the upload area shows a setup hint and the URL field remains available.
 
 Required for server-side data:
 

@@ -377,6 +377,15 @@ export type AdminProductBatch = {
   cost_price: number | null;
 };
 
+export type AdminProductImage = {
+  id?: string;
+  url: string;
+  public_id: string;
+  alt_text: string;
+  sort_order: number;
+  is_primary: boolean;
+};
+
 export type AdminProductDetail = {
   id: string;
   category_id: string;
@@ -401,6 +410,7 @@ export type AdminProductDetail = {
   seo_title: string | null;
   seo_description: string | null;
   image_url: string;
+  images?: AdminProductImage[];
   created_at: string;
   updated_at: string;
   stock_available: number;
