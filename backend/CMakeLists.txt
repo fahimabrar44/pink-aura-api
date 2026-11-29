@@ -54,12 +54,18 @@ add_library(
   crosscart_core
   STATIC
   src/account.c
+  src/admin.c
   src/api_util.c
   src/app.c
   src/auth.c
+  src/auth_recovery.c
+  src/cart.c
   src/catalog.c
+  src/commerce.c
   src/config.c
+  src/content.c
   src/db.c
+  src/engagement.c
   src/http.c
   src/jwt.c
   src/public_api.c

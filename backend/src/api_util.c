@@ -373,6 +373,114 @@ int cc_api_json_field_bool(json_object *object, const char *key, int *out)
     return 1;
 }
 
+int cc_api_json_field_int64(
+    json_object *object,
+    const char *key,
+    long long minimum,
+    long long maximum,
+    long long *out
+)
+{
+    if (object == NULL || key == NULL || out == NULL) {
+        return -1;
+    }
+
+    json_object *value = NULL;
+
+    if (!json_object_object_get_ex(object, key, &value)) {
+        return 0;
+    }
+
+    if (value == NULL || !json_object_is_type(value, json_type_int)) {
+        return -1;
+    }
+
+    const long long parsed = (long long)json_object_get_int64(value);
+
+    if (parsed < minimum || parsed > maximum) {
+        return -1;
+    }
+
+    *out = parsed;
+    return 1;
+}
+
+int cc_api_json_field_object(json_object *object, const char *key, json_object **out)
+{
+    if (object == NULL || key == NULL || out == NULL) {
+        return -1;
+    }
+
+    *out = NULL;
+
+    json_object *value = NULL;
+
+    if (!json_object_object_get_ex(object, key, &value)) {
+        return 0;
+    }
+
+    if (value == NULL || json_object_is_type(value, json_type_null)) {
+        return 2;
+    }
+
+    if (!json_object_is_type(value, json_type_object)) {
+        return -1;
+    }
+
+    *out = value;
+    return 1;
+}
+
+int cc_api_pagination(
+    struct mg_connection *conn,
+    int default_limit,
+    int maximum_limit,
+    int *page,
+    int *limit
+)
+{
+    if (page == NULL || limit == NULL || default_limit < 1 || maximum_limit < default_limit) {
+        return -1;
+    }
+
+    char value[32];
+    int found = cc_api_query_param(conn, "page", value, sizeof value);
+
+    if (found < 0) {
+        return -1;
+    }
+
+    *page = 1;
+
+    if (found == 1) {
+        long parsed = 0;
+
+        if (cc_api_parse_long(value, 1, 1000000, &parsed) != 0) {
+            return -1;
+        }
+        *page = (int)parsed;
+    }
+
+    found = cc_api_query_param(conn, "limit", value, sizeof value);
+
+    if (found < 0) {
+        return -1;
+    }
+
+    *limit = default_limit;
+
+    if (found == 1) {
+        long parsed = 0;
+
+        if (cc_api_parse_long(value, 1, maximum_limit, &parsed) != 0) {
+            return -1;
+        }
+        *limit = (int)parsed;
+    }
+
+    return 0;
+}
+
 json_object *cc_api_pg_string(const PGresult *result, int row, int column)
 {
     if (result == NULL || PQgetisnull(result, row, column)) {

@@ -14,7 +14,9 @@ This repository contains the product requirements and the Phase 0 application sc
 
 Phase 0/1 foundation. The storefront is fully navigable in both locales: home, shop, all 10 product pages, category index and category pages, brand story, contact, cart, FAQ/shipping/returns/privacy/terms, branded 404, and a customer account shell. The account area includes register/login (email **or** phone), profile editing, saved addresses, order history and order detail screens wired to the API.
 
-The C backend includes auth, catalog, account and contact/newsletter endpoints (see `backend/openapi.yaml` and the API table below) plus the initial schema/seed migration. The backend has not been compiled in this workspace (no GCC/CMake/Docker or WSL2), so build it with `docker compose` or on Linux before relying on it. The storefront currently reads the curated demo catalog in `frontend/src/lib/catalog.ts`; switching those pages to the catalog API is the next integration step once the database/API is running.
+The C backend now covers the full customer API plus the admin core: auth and recovery, catalog, cart, checkout validation, COD order placement with FEFO stock reservation, cancellation/restock, order history, wishlist, verified reviews, content, newsletter/contact, and admin dashboard/order/product/customer/inventory/review/coupon endpoints. See `backend/openapi.yaml` and the API table below.
+
+The API is built and exercised locally on Windows. The Docker image has not been run in this workspace. The storefront still reads the curated demo catalogue in `frontend/src/lib/catalog.ts` and uses local-storage cart until those pages are switched to the API. Online payment gateways, email/SMS delivery, Cloudinary uploads and the admin UI are external integrations still to come.
 
 ## Storefront routes
 
@@ -170,7 +172,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0001_init.sql
 | POST | `/contact` | Contact form submission |
 | GET | `/health`, `/ready`, `/meta` | Liveness, readiness and runtime metadata |
 
-### Auth
+### Auth & recovery
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -182,6 +184,36 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0001_init.sql
 | POST | `/auth/change-password` | Change password and revoke other sessions |
 | GET | `/auth/sessions` | List active sessions |
 | DELETE | `/auth/sessions/{id}` | Revoke one session |
+| POST | `/auth/forgot-password` | Create a reset token (dev returns `debug_token`; production needs email delivery) |
+| POST | `/auth/reset-password` | Consume reset token and set a new password |
+| POST | `/auth/verify-email` | Consume email verification token |
+| POST | `/auth/resend-verification` | Issue a new verification token |
+
+### Cart, checkout, orders and payments
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET/POST/DELETE | `/cart` | Read/create/clear the active cart |
+| POST | `/cart/items` | Add a variant |
+| PATCH/DELETE | `/cart/items/{id}` | Change quantity/remove an item |
+| POST | `/cart/merge` | Merge a guest cart into the signed-in cart |
+| POST | `/checkout/validate` | Server-side totals, coupon and stock validation |
+| POST | `/orders` | Place a COD order with `Idempotency-Key` |
+| GET | `/orders/{id}` | Order detail for the owner |
+| POST | `/orders/{id}/cancel` | Cancel a pending/confirmed order and restock |
+| GET | `/payments/methods` | Enabled/available payment providers (COD live) |
+
+### Wishlist, reviews and content
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/wishlist` | List wishlist products |
+| POST/DELETE | `/wishlist/{product_id}` | Add/remove a wishlist item |
+| GET | `/products/{slug}/reviews` | Approved reviews |
+| POST | `/products/{slug}/reviews` | Verified-purchase review (moderated) |
+| GET | `/content/pages/{slug}` | Published page |
+| GET | `/content/faqs` | Active FAQs |
+| GET | `/content/banners?placement=home` | Active banners |
 
 ### Account (Bearer)
 
@@ -195,18 +227,36 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0001_init.sql
 | GET | `/account/orders` | Order history summary |
 | GET | `/account/orders/{id}` | Order detail with items and status timeline |
 
+### Admin (role re-read from DB)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin/dashboard` | Orders/revenue/customer/stock/review counts |
+| GET | `/admin/orders` | Order list with customer contact |
+| PATCH | `/admin/orders/{id}/status` | Controlled status transitions |
+| GET | `/admin/products` | Product list |
+| PATCH | `/admin/products/{id}` | Status/price/featured update |
+| GET | `/admin/customers` | Customer list with order counts/spend |
+| GET | `/admin/inventory` | Variant/batch stock and expiry |
+| GET | `/admin/reviews` | Review queue |
+| PATCH | `/admin/reviews/{id}` | Approve/reject and update aggregates |
+| GET/POST | `/admin/coupons` | Coupon list/create |
+
 The backend source is the source of truth while the API is being finalized; see `backend/openapi.yaml`.
 
 
 ## Verification
 
 - **Frontend:** `npm run lint`, `npm run typecheck` and `npm run build` pass; 98 routes are generated.
-- **Backend compile:** built successfully with GCC 16.2 (MSYS2 UCRT64), CMake 4.5 and the project's strict warning flags. Fixed two portability warnings found during that build.
-- **Database:** PostgreSQL 18.7 initialized locally; both `0001_init.sql` and `0002_auth_catalog.sql` applied cleanly (4 categories, 10 products, variants and inventory seeded).
-- **API smoke:** health, readiness, metadata, catalog, register and login by email **and** phone, refresh rotation, profile, addresses, orders, newsletter, contact, CORS preflight, logout and refresh-after-logout were exercised against the live API — **39/39 checks passed**.
-- **Full-stack browser E2E:** the Next.js dev proxy routed `/api/v1/*` to the live C API. Register/login cookies, account overview with real address/order data, and session restoration after a page reload were verified in the browser with no console errors.
-- **Environment limit:** this Windows host has an Application Control policy that starts blocking unsigned compiler binaries and locally built executables after first use (`0xC0E90002`). GCC's `cc1`, then Clang, and re-running the API binary were blocked. A portable MSVC build script (`backend/build-msvc.cmd`) is included as a fallback. Repeatable builds/runs should use Docker or Linux; this policy does not affect the Docker/Nginx deployment path.
-- Full details and reproduction commands: [`VERIFICATION.md`](./VERIFICATION.md).
+- **Backend compile:** built successfully with GCC 16.2 (MSYS2 UCRT64) and Clang 23.1.6, and the complete API (including cart, commerce, recovery, content, engagement and admin modules) was compiled and linked with MSVC using `backend/build-msvc.cmd`.
+- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql` and `0003_commerce_content.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, banners).
+- **API smoke:** **155 checks passed** across three suites:
+  - `api_smoke.mjs` — 89 checks: health, catalog, content, auth/recovery, guest cart, merge, checkout, coupon, COD order/idempotency/cancel, wishlist, reviews, payments, admin 403, newsletter, contact, CORS, logout.
+  - `full_api_smoke.mjs` — 45 checks: commerce totals, stock decrement/restore, order detail/history, review and content flows.
+  - `admin_flow_smoke.mjs` — 21 checks: delivered order transitions, verified review moderation, admin coupon create/list.
+- **Full-stack browser E2E:** the Next.js dev proxy routed `/api/v1/*` to the live C API. Login, account overview with real address/order data, profile save, address create, and session restoration after reload were verified in the browser with no console errors.
+- **Environment limit:** this Windows host has an Application Control policy that blocks unsigned compiler binaries and locally built executables after first use (`0xC0E90002`). The signed MSVC toolchain remains usable and produced the final verified binary. Use Docker/Linux for deployment builds; the policy does not affect the Docker/Nginx path.
+- Full details: [`VERIFICATION.md`](./VERIFICATION.md).
 
 Run the API smoke test yourself while the API is up:
 
@@ -230,12 +280,12 @@ Copy `.env.example` to `.env` and fill in real values. Never commit `.env`.
 | Phase | Scope |
 |---|---|
 | 0 (done) | Repo, API skeleton, health/meta, database schema, Compose, storefront, bilingual switch, design system |
-| 1 (core done) | Auth (email/phone), accounts, profile, addresses, order history, RBAC seed; email verification, password reset and admin RBAC UI still to come |
-| 2 (in progress) | Category/product pages and catalog API completed; seed catalogue in database; Cloudinary uploads and admin product CRUD still to come; storefront currently reads the demo catalogue |
-| 3 | Cart, COD checkout, order placement, stock reservation, admin orders (cart is local-only today; checkout is a placeholder) |
-| 4 | Batches/expiry (FEFO), coupons, wishlist, verified reviews |
-| 5 | bKash/Nagad/SSLCommerz, webhooks, notifications |
-| 6 | Reports, CMS, settings, audit log |
+| 1 (API done) | Auth (email/phone), recovery tokens, accounts, profile, addresses, order history, RBAC; SMTP/SMS delivery and admin RBAC UI still to come |
+| 2 (API done) | Category/product pages and catalog API completed; seed catalogue in database; Cloudinary uploads and admin product CRUD UI still to come; storefront currently reads the demo catalogue |
+| 3 (API done) | Guest/user cart, cart merge, checkout validation, COD order placement, FEFO stock reservation/restock, order cancel, admin order status; frontend checkout UI is still a placeholder |
+| 4 (API done) | Wishlist, verified reviews with moderation, coupon validation/admin, batches/expiry views |
+| 5 | bKash/Nagad/SSLCommerz gateway integration, webhooks, email/SMS notifications |
+| 6 | Reports, CMS, settings, full audit log, remaining admin UI |
 | 7 | Hardening, load/security testing, production deploy |
 
 See `REQUIREMENTS.md` for the complete 16-week plan and acceptance criteria.

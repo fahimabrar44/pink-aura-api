@@ -26,12 +26,20 @@ components:
       in: cookie
       name: cc_refresh
       description: HttpOnly rotating refresh token scoped to /api/v1/auth.
+    cartCookie:
+      type: apiKey
+      in: cookie
+      name: cc_cart
+      description: |
+        HttpOnly guest cart token scoped to /api/v1. Created by GET /cart when no
+        cart exists; used by cart, checkout and guest order endpoints.
 
   headers:
     SetCookie:
       description: |
         Auth responses set the HttpOnly `cc_refresh` cookie and the non-HttpOnly
         `cc_session=1` SPA hint cookie. Logout and invalid-refresh responses clear both.
+        Cart responses may set or clear the HttpOnly guest `cc_cart` cookie.
       schema:
         type: string
 
@@ -482,6 +490,16 @@ components:
             delivered_at:
               type: [string, 'null']
               format: date-time
+            customer_name:
+              type: [string, 'null']
+            customer_email:
+              type: [string, 'null']
+            customer_phone:
+              type: [string, 'null']
+            payments:
+              type: array
+              items:
+                $ref: '#/components/schemas/Payment'
             created_at:
               type: string
               format: date-time
@@ -772,6 +790,1029 @@ components:
           minLength: 10
           maxLength: 5000
 
+    CartItem:
+      type: object
+      required:
+        - id
+        - variant_id
+        - product_id
+        - product_slug
+        - product_name
+        - variant_name
+        - image_url
+        - quantity
+        - unit_price
+        - line_total
+        - stock
+      properties:
+        id:
+          type: string
+          format: uuid
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_slug:
+          type: string
+        product_name:
+          type: string
+        variant_name:
+          type: string
+        image_url:
+          type: [string, 'null']
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        unit_price:
+          type: integer
+          format: int64
+          description: Paisa; current variant price.
+        line_total:
+          type: integer
+          format: int64
+        stock:
+          type: integer
+          format: int64
+          description: Non-expired batch stock for this variant.
+
+    Cart:
+      type: object
+      required: [id, items, item_count, subtotal, currency]
+      properties:
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        item_count:
+          type: integer
+          format: int64
+        subtotal:
+          type: integer
+          format: int64
+        currency:
+          type: string
+          examples: [BDT]
+
+    CartResponse:
+      type: object
+      required: [cart]
+      properties:
+        cart:
+          $ref: '#/components/schemas/Cart'
+
+    GuestAddressInput:
+      type: object
+      required: [recipient, phone, division, district, thana, address_line]
+      properties:
+        label:
+          type: string
+          maxLength: 60
+          default: Shipping
+        recipient:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          description: BD mobile number in 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX form.
+        division:
+          type: string
+        district:
+          type: string
+        thana:
+          type: string
+        address_line:
+          type: string
+          minLength: 3
+          maxLength: 500
+        postcode:
+          type: [string, 'null']
+          maxLength: 20
+        email:
+          type: [string, 'null']
+          format: email
+          description: Required for guest checkout when guest_email is not supplied.
+
+    CheckoutRequest:
+      type: object
+      required: [payment_method]
+      properties:
+        address_id:
+          type: string
+          format: uuid
+          description: Saved address for a signed-in customer. Mutually exclusive with shipping_address.
+        shipping_address:
+          $ref: '#/components/schemas/GuestAddressInput'
+        guest_email:
+          type: [string, 'null']
+          format: email
+          description: Guest contact email. Also accepted as shipping_address.email.
+        payment_method:
+          type: string
+          enum: [cod]
+        coupon_code:
+          type: [string, 'null']
+          maxLength: 64
+
+    CheckoutIssue:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [OUT_OF_STOCK, INVALID_COUPON, CART_EMPTY]
+        message:
+          type: string
+        variant_id:
+          type: string
+          format: uuid
+        requested_quantity:
+          type: integer
+        available_quantity:
+          type: integer
+
+    CheckoutValidationResponse:
+      type: object
+      required: [cart, shipping_fee, discount, total, issues, currency, free_shipping]
+      properties:
+        cart:
+          oneOf:
+            - $ref: '#/components/schemas/Cart'
+            - type: 'null'
+        shipping_fee:
+          type: integer
+          format: int64
+        discount:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckoutIssue'
+        currency:
+          type: string
+          examples: [BDT]
+        free_shipping:
+          type: boolean
+
+    OrderCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/CheckoutRequest'
+        - type: object
+          properties:
+            customer_note:
+              type: [string, 'null']
+              maxLength: 2000
+
+    Payment:
+      type: object
+      required: [id, provider, amount, status, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum: [cod, bkash, nagad, sslcommerz]
+        provider_txn_id:
+          type: [string, 'null']
+        amount:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled, refunded, partially_refunded]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PaymentMethod:
+      type: object
+      required: [id, label, enabled, available]
+      properties:
+        id:
+          type: string
+          enum: [cod, bkash, nagad, sslcommerz]
+        label:
+          type: string
+        enabled:
+          type: boolean
+        available:
+          type: boolean
+
+    PaymentMethodsResponse:
+      type: object
+      required: [methods, currency]
+      properties:
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+        currency:
+          type: string
+
+    Review:
+      type: object
+      required: [id, rating, title, body, admin_reply, author_name, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        title:
+          type: [string, 'null']
+        body:
+          type: string
+        admin_reply:
+          type: [string, 'null']
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    ReviewsResponse:
+      type: object
+      required: [reviews, page, limit, total, rating_summary]
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+        rating_summary:
+          type: object
+          required: [average, count]
+          properties:
+            average:
+              type: number
+            count:
+              type: integer
+              format: int64
+
+    ReviewCreateRequest:
+      type: object
+      required: [rating, body]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        title:
+          type: [string, 'null']
+          maxLength: 100
+        body:
+          type: string
+          minLength: 10
+          maxLength: 2000
+
+    ReviewResponse:
+      type: object
+      required: [review]
+      properties:
+        review:
+          $ref: '#/components/schemas/Review'
+
+    WishlistProduct:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - price
+        - compare_at_price
+        - rating
+        - review_count
+        - stock_available
+        - in_stock
+        - image_url
+        - added_at
+        - currency
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          $ref: '#/components/schemas/Localized'
+        price:
+          type: integer
+          format: int64
+        compare_at_price:
+          type: [integer, 'null']
+          format: int64
+        rating:
+          type: number
+        review_count:
+          type: integer
+        stock_available:
+          type: integer
+          format: int64
+        in_stock:
+          type: boolean
+        image_url:
+          type: [string, 'null']
+        added_at:
+          type: string
+          format: date-time
+        currency:
+          type: string
+
+    WishlistResponse:
+      type: object
+      required: [products]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/WishlistProduct'
+
+    WishlistMutationResponse:
+      type: object
+      required: [wishlist]
+      properties:
+        wishlist:
+          type: object
+          required: [product_id]
+          properties:
+            product_id:
+              type: string
+              format: uuid
+
+    ContentPage:
+      type: object
+      required:
+        - id
+        - slug
+        - title
+        - body_md
+        - seo_title
+        - seo_description
+        - published_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        title:
+          type: string
+        body_md:
+          type: string
+        seo_title:
+          type: [string, 'null']
+        seo_description:
+          type: [string, 'null']
+        published_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PageResponse:
+      type: object
+      required: [page]
+      properties:
+        page:
+          $ref: '#/components/schemas/ContentPage'
+
+    Faq:
+      type: object
+      required: [id, category, question, answer_md, sort_order]
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        question:
+          type: string
+        answer_md:
+          type: string
+        sort_order:
+          type: integer
+
+    FaqsResponse:
+      type: object
+      required: [faqs]
+      properties:
+        faqs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Faq'
+
+    Banner:
+      type: object
+      required:
+        - id
+        - placement
+        - title
+        - image_url
+        - link_url
+        - sort_order
+        - starts_at
+        - ends_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        placement:
+          type: string
+        title:
+          type: string
+        image_url:
+          type: string
+        link_url:
+          type: [string, 'null']
+        sort_order:
+          type: integer
+        starts_at:
+          type: [string, 'null']
+          format: date-time
+        ends_at:
+          type: [string, 'null']
+          format: date-time
+
+    BannersResponse:
+      type: object
+      required: [banners]
+      properties:
+        banners:
+          type: array
+          items:
+            $ref: '#/components/schemas/Banner'
+
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Email address or BD mobile number.
+
+    AuthRecoveryResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        debug_token:
+          type: string
+          description: Returned only when APP_ENV=development and a matching active account exists.
+
+    ResetPasswordRequest:
+      type: object
+      required: [token, new_password]
+      properties:
+        token:
+          type: string
+        new_password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    VerifyEmailRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    AdminDashboard:
+      type: object
+      required:
+        - orders_today
+        - total_orders
+        - total_revenue
+        - customers
+        - low_stock_variants
+        - pending_reviews
+        - pending_orders
+        - confirmed_orders
+      properties:
+        orders_today:
+          type: integer
+          format: int64
+        total_orders:
+          type: integer
+          format: int64
+        total_revenue:
+          type: integer
+          format: int64
+        customers:
+          type: integer
+          format: int64
+        low_stock_variants:
+          type: integer
+          format: int64
+        pending_reviews:
+          type: integer
+          format: int64
+        pending_orders:
+          type: integer
+          format: int64
+        confirmed_orders:
+          type: integer
+          format: int64
+
+    AdminDashboardResponse:
+      type: object
+      required: [dashboard]
+      properties:
+        dashboard:
+          $ref: '#/components/schemas/AdminDashboard'
+
+    AdminOrderSummary:
+      type: object
+      required:
+        - id
+        - order_number
+        - status
+        - payment_status
+        - payment_provider
+        - total
+        - currency
+        - customer_name
+        - customer_email
+        - customer_phone
+        - items_count
+        - placed_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        status:
+          type: string
+        payment_status:
+          type: string
+        payment_provider:
+          type: [string, 'null']
+        total:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        customer_name:
+          type: [string, 'null']
+        customer_email:
+          type: [string, 'null']
+        customer_phone:
+          type: [string, 'null']
+        items_count:
+          type: integer
+          format: int64
+        placed_at:
+          type: string
+          format: date-time
+
+    AdminOrdersResponse:
+      type: object
+      required: [orders, page, limit, total]
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrderSummary'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    AdminOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum:
+            - pending
+            - confirmed
+            - processing
+            - shipped
+            - delivered
+            - cancelled
+            - return_requested
+            - returned
+            - refunded
+        note:
+          type: [string, 'null']
+          maxLength: 500
+
+    AdminProductSummary:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - status
+        - price
+        - compare_at_price
+        - is_featured
+        - sold_count
+        - rating
+        - review_count
+        - stock_available
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [draft, active, archived]
+        price:
+          type: integer
+          format: int64
+        compare_at_price:
+          type: [integer, 'null']
+          format: int64
+        is_featured:
+          type: boolean
+        sold_count:
+          type: integer
+          format: int64
+        rating:
+          type: number
+        review_count:
+          type: integer
+        stock_available:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+
+    AdminProductsResponse:
+      type: object
+      required: [products, page, limit, total]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminProductSummary'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    AdminProductUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        status:
+          type: string
+          enum: [draft, active, archived]
+        price:
+          type: integer
+          format: int64
+          minimum: 0
+        compare_at_price:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+        is_featured:
+          type: boolean
+
+    AdminProductResponse:
+      type: object
+      required: [product]
+      properties:
+        product:
+          type: object
+          additionalProperties: true
+
+    AdminCustomer:
+      type: object
+      required:
+        - id
+        - full_name
+        - email
+        - phone
+        - status
+        - created_at
+        - order_count
+        - total_spent
+        - last_order_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: [string, 'null']
+        phone:
+          type: [string, 'null']
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        order_count:
+          type: integer
+          format: int64
+        total_spent:
+          type: integer
+          format: int64
+        last_order_at:
+          type: [string, 'null']
+          format: date-time
+
+    AdminCustomersResponse:
+      type: object
+      required: [customers, page, limit, total]
+      properties:
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCustomer'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    InventoryEntry:
+      type: object
+      required:
+        - variant_id
+        - sku
+        - variant_name
+        - product_id
+        - product_name
+        - product_slug
+        - batch_id
+        - batch_no
+        - expiry_date
+        - qty_remaining
+        - variant_stock
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        variant_name:
+          type: string
+        product_id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        product_slug:
+          type: string
+        batch_id:
+          type: [string, 'null']
+          format: uuid
+        batch_no:
+          type: [string, 'null']
+        expiry_date:
+          type: [string, 'null']
+          format: date
+        qty_remaining:
+          type: [integer, 'null']
+        variant_stock:
+          type: integer
+          format: int64
+
+    InventoryResponse:
+      type: object
+      required: [inventory, low_stock_threshold]
+      properties:
+        inventory:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryEntry'
+        low_stock_threshold:
+          type: integer
+
+    AdminReview:
+      type: object
+      required:
+        - id
+        - rating
+        - title
+        - body
+        - status
+        - admin_reply
+        - created_at
+        - product_id
+        - product_slug
+        - product_name
+        - customer_name
+        - customer_email
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        title:
+          type: [string, 'null']
+        body:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        admin_reply:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        product_id:
+          type: string
+          format: uuid
+        product_slug:
+          type: string
+        product_name:
+          type: string
+        customer_name:
+          type: string
+        customer_email:
+          type: string
+
+    AdminReviewsResponse:
+      type: object
+      required: [reviews, page, limit, total]
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReview'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    AdminReviewUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
+        admin_reply:
+          type: [string, 'null']
+          maxLength: 2000
+
+    Coupon:
+      type: object
+      required:
+        - id
+        - code
+        - type
+        - value
+        - min_order
+        - max_discount
+        - starts_at
+        - ends_at
+        - usage_limit
+        - per_user_limit
+        - first_order_only
+        - is_active
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        description:
+          type: [string, 'null']
+        type:
+          type: string
+          enum: [percent, fixed, free_shipping]
+        value:
+          type: integer
+          format: int64
+        min_order:
+          type: integer
+          format: int64
+        max_discount:
+          type: [integer, 'null']
+          format: int64
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: [string, 'null']
+          format: date-time
+        usage_limit:
+          type: [integer, 'null']
+        per_user_limit:
+          type: [integer, 'null']
+        first_order_only:
+          type: boolean
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    CouponsResponse:
+      type: object
+      required: [coupons, page, limit, total]
+      properties:
+        coupons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coupon'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          format: int64
+
+    CouponCreateRequest:
+      type: object
+      required: [code, type, value]
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 40
+          pattern: '^[A-Za-z0-9_-]+$'
+        type:
+          type: string
+          enum: [percent, fixed, free_shipping]
+        value:
+          type: integer
+          format: int64
+          minimum: 0
+        min_order:
+          type: integer
+          format: int64
+          minimum: 0
+        max_discount:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+        starts_at:
+          type: [string, 'null']
+          format: date-time
+        ends_at:
+          type: [string, 'null']
+          format: date-time
+        usage_limit:
+          type: [integer, 'null']
+          minimum: 1
+        per_user_limit:
+          type: [integer, 'null']
+          minimum: 1
+        first_order_only:
+          type: boolean
+        is_active:
+          type: boolean
+
+    CouponResponse:
+      type: object
+      required: [coupon]
+      properties:
+        coupon:
+          $ref: '#/components/schemas/Coupon'
+
   responses:
     BadRequest:
       description: Invalid request body or fields.
@@ -786,7 +1827,7 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
     Forbidden:
-      description: The account is disabled.
+      description: The account is disabled or does not have staff access to the admin API.
       content:
         application/json:
           schema:
@@ -1543,6 +2584,1182 @@ paths:
                 $ref: '#/components/schemas/MessageResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/forgot-password:
+    post:
+      tags: [auth]
+      summary: Start password recovery
+      description: |
+        Always returns a generic 200 for valid JSON. A matching active account
+        receives a random 32-byte token stored as SHA-256 with a 30 minute expiry.
+        There is no SMTP integration; in development the raw token is returned as
+        debug_token and outside production it is logged.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '200':
+          description: Generic acknowledgement.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRecoveryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/reset-password:
+    post:
+      tags: [auth]
+      summary: Reset a password with a recovery token
+      description: Validates the token hash/expiry, stores an Argon2id hash and revokes all sessions.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          description: Password reset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: VALIDATION_ERROR or INVALID_RESET_TOKEN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/verify-email:
+    post:
+      tags: [auth]
+      summary: Verify an email address
+      description: Consumes a single-use email verification token (24 hour expiry).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+      responses:
+        '200':
+          description: Email verified.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: VALIDATION_ERROR or INVALID_VERIFICATION_TOKEN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /auth/resend-verification:
+    post:
+      tags: [auth]
+      summary: Resend the email verification token
+      description: Returns a generic success even when the account has no email or is already verified.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Generic acknowledgement.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRecoveryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /cart:
+    get:
+      tags: [cart]
+      summary: Get the current cart
+      description: |
+        Uses the Bearer user's active cart when signed in, otherwise the guest
+        cc_cart cookie. Creates a guest cart and sets the HttpOnly cookie when
+        neither exists.
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      responses:
+        '200':
+          description: Current cart.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    delete:
+      tags: [cart]
+      summary: Clear all cart items
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      responses:
+        '204':
+          description: Cart cleared.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /cart/items:
+    post:
+      tags: [cart]
+      summary: Add or merge a cart item
+      description: Validates the active variant and non-expired inventory stock; quantities are capped at 99.
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variant_id, quantity]
+              properties:
+                variant_id:
+                  type: string
+                  format: uuid
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+      responses:
+        '200':
+          description: Updated cart.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: VARIANT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: OUT_OF_STOCK, VARIANT_UNAVAILABLE or CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /cart/items/{item_id}:
+    patch:
+      tags: [cart]
+      summary: Update an item quantity
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      parameters:
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+      responses:
+        '200':
+          description: Updated cart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: CART_NOT_FOUND or CART_ITEM_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: OUT_OF_STOCK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    delete:
+      tags: [cart]
+      summary: Remove one cart item
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      parameters:
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Item removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: CART_NOT_FOUND or CART_ITEM_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /cart/merge:
+    post:
+      tags: [cart]
+      summary: Merge the guest cart into the signed-in cart
+      description: Sums quantities capped by available stock, converts the guest cart and clears the cc_cart cookie.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Merged user cart.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /checkout/validate:
+    post:
+      tags: [checkout]
+      summary: Validate checkout without writing an order
+      description: |
+        Recomputes cart totals, shipping, coupon discount and stock. Authenticated
+        customers may use address_id; guests must provide shipping_address plus an
+        email. Issues are returned in the issues array instead of failing.
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '200':
+          description: Server-side checkout totals and issues.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutValidationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: ADDRESS_REQUIRES_AUTH or an invalid access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: ADDRESS_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /orders:
+    post:
+      tags: [checkout]
+      summary: Place a cash-on-delivery order
+      description: |
+        Requires an Idempotency-Key header. Replaying the same key returns the
+        existing order. Stock is allocated FEFO from non-expired batches inside a
+        transaction. Guest checkout uses the cc_cart cookie and requires email/phone.
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreateRequest'
+      responses:
+        '201':
+          description: Order placed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '200':
+          description: Existing order returned for a replayed Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: VALIDATION_ERROR, COUPON_INVALID, GUEST_CONTACT_REQUIRED, PAYMENT_METHOD_UNAVAILABLE or IDEMPOTENCY_KEY_REQUIRED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: ADDRESS_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: CART_EMPTY, OUT_OF_STOCK, PRODUCT_UNAVAILABLE, IDEMPOTENCY_KEY_REUSED or ORDER_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /orders/{id}:
+    get:
+      tags: [checkout]
+      summary: Get an order as its owner
+      description: |
+        Authorized by Bearer ownership, or by the guest cc_cart cookie stored on
+        the order. Guests may instead pass the order's email or phone as query
+        parameters when the cookie is unavailable.
+      security:
+        - {}
+        - bearerAuth: []
+        - cartCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+        - name: email
+          in: query
+          required: false
+          schema:
+            type: string
+            format: email
+        - name: phone
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Order detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: ORDER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /orders/{id}/cancel:
+    post:
+      tags: [checkout]
+      summary: Cancel a pending or confirmed order
+      description: Restores FEFO batch allocations, marks the payment cancelled and records status history.
+      security:
+        - bearerAuth: []
+        - cartCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      responses:
+        '200':
+          description: Cancelled order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: ORDER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: INVALID_ORDER_STATUS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /payments/methods:
+    get:
+      tags: [checkout]
+      summary: List payment providers
+      description: COD is live; bKash, Nagad and SSLCommerz are read from settings and normally false.
+      security: []
+      responses:
+        '200':
+          description: Payment providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethodsResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /wishlist:
+    get:
+      tags: [engagement]
+      summary: List wishlist products
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Wishlist products, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /wishlist/{product_id}:
+    post:
+      tags: [engagement]
+      summary: Add a product to the wishlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Wishlist updated (idempotent).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistMutationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: PRODUCT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    delete:
+      tags: [engagement]
+      summary: Remove a product from the wishlist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: product_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Removed (idempotent).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /products/{slug}/reviews:
+    get:
+      tags: [engagement]
+      summary: List approved product reviews
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+        - $ref: '#/components/parameters/Page'
+        - name: limit
+          in: query
+          required: false
+          description: Clamped to 1..100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Approved reviews and a rating summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: PRODUCT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    post:
+      tags: [engagement]
+      summary: Submit a product review
+      description: Requires a delivered order item for this product; the review starts pending moderation.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+      responses:
+        '201':
+          description: Pending review created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: REVIEW_NOT_ELIGIBLE.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: PRODUCT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: REVIEW_EXISTS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /content/pages/{slug}:
+    get:
+      tags: [content]
+      summary: Get a published content page
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Slug'
+      responses:
+        '200':
+          description: Published page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponse'
+        '404':
+          description: PAGE_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /content/faqs:
+    get:
+      tags: [content]
+      summary: List active FAQs
+      security: []
+      responses:
+        '200':
+          description: FAQs ordered by category and sort order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaqsResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /content/banners:
+    get:
+      tags: [content]
+      summary: List active banners for a placement
+      security: []
+      parameters:
+        - name: placement
+          in: query
+          required: false
+          schema:
+            type: string
+            default: home
+      responses:
+        '200':
+          description: Active banners within their scheduling window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BannersResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/dashboard:
+    get:
+      tags: [admin]
+      summary: Dashboard counts
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Order, revenue, customer, stock and review counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: FORBIDDEN for non-staff roles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/orders:
+    get:
+      tags: [admin]
+      summary: List orders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Order number, customer name, email or phone search.
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated orders with customer contact.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrdersResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/orders/{id}/status:
+    patch:
+      tags: [admin]
+      summary: Advance or cancel an order
+      description: |
+        Allowed transitions: pending→confirmed/cancelled;
+        confirmed→processing/shipped/cancelled; processing→shipped/cancelled;
+        shipped→delivered/return_requested; delivered→return_requested;
+        return_requested→returned; returned→refunded. Cancelled and returned
+        orders restock their batch allocations once.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOrderStatusRequest'
+      responses:
+        '200':
+          description: Updated order detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: ORDER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: INVALID_ORDER_TRANSITION.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/products:
+    get:
+      tags: [admin]
+      summary: List products including drafts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [draft, active, archived]
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/products/{id}:
+    patch:
+      tags: [admin]
+      summary: Update product merchandising fields
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminProductUpdate'
+      responses:
+        '200':
+          description: Updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: PRODUCT_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/customers:
+    get:
+      tags: [admin]
+      summary: List customers with order totals
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated customers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCustomersResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/inventory:
+    get:
+      tags: [admin]
+      summary: Inspect variant and batch stock
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: low_stock
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: expiring_days
+          in: query
+          required: false
+          description: Only include batches expiring within this many days.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3650
+      responses:
+        '200':
+          description: Inventory rows (one per batch).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/reviews:
+    get:
+      tags: [admin]
+      summary: List reviews by moderation status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, rejected, all]
+            default: pending
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated reviews.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/reviews/{id}:
+    patch:
+      tags: [admin]
+      summary: Moderate a review
+      description: Recomputes the product avg_rating and review_count from approved reviews.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReviewUpdate'
+      responses:
+        '200':
+          description: Updated review and product rating.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [review, product]
+                properties:
+                  review:
+                    $ref: '#/components/schemas/AdminReview'
+                  product:
+                    type: object
+                    additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: REVIEW_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+
+  /admin/coupons:
+    get:
+      tags: [admin]
+      summary: List coupons
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Paginated coupons.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    post:
+      tags: [admin]
+      summary: Create a coupon
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponCreateRequest'
+      responses:
+        '201':
+          description: Coupon created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: COUPON_EXISTS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '503':

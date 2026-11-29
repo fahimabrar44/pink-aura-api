@@ -1,9 +1,15 @@
 #include "app.h"
 
 #include "account.h"
+#include "admin.h"
 #include "auth.h"
+#include "auth_recovery.h"
+#include "cart.h"
 #include "catalog.h"
+#include "commerce.h"
+#include "content.h"
 #include "db.h"
+#include "engagement.h"
 #include "http.h"
 #include "public_api.h"
 #include "util/log.h"
@@ -239,7 +245,38 @@ static void register_routes(struct mg_context *ctx, cc_app *app)
      * registered before the catch-all /api/v1 fallback below.
      */
     mg_set_request_handler(ctx, "/api/v1/auth", cc_auth_handle, app);
+    mg_set_request_handler(
+        ctx,
+        "/api/v1/auth/forgot-password",
+        cc_auth_recovery_forgot_handle,
+        app
+    );
+    mg_set_request_handler(
+        ctx,
+        "/api/v1/auth/reset-password",
+        cc_auth_recovery_reset_handle,
+        app
+    );
+    mg_set_request_handler(
+        ctx,
+        "/api/v1/auth/verify-email",
+        cc_auth_recovery_verify_handle,
+        app
+    );
+    mg_set_request_handler(
+        ctx,
+        "/api/v1/auth/resend-verification",
+        cc_auth_recovery_resend_handle,
+        app
+    );
     mg_set_request_handler(ctx, "/api/v1/account", cc_account_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/cart", cc_cart_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/checkout", cc_commerce_checkout_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/orders", cc_commerce_orders_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/payments", cc_commerce_payments_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/wishlist", cc_engagement_wishlist_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/content", cc_content_handle, app);
+    mg_set_request_handler(ctx, "/api/v1/admin", cc_admin_handle, app);
     mg_set_request_handler(ctx, "/api/v1/categories", cc_catalog_handle, app);
     mg_set_request_handler(ctx, "/api/v1/products", cc_catalog_handle, app);
     mg_set_request_handler(ctx, "/api/v1/newsletter", cc_public_newsletter_handle, app);

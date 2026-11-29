@@ -3,6 +3,7 @@
 #include "api_util.h"
 #include "app.h"
 #include "db.h"
+#include "engagement.h"
 #include "http.h"
 #include "util/strings.h"
 #include "validate.h"
@@ -1054,11 +1055,23 @@ int cc_catalog_handle(struct mg_connection *conn, void *cbdata)
         return cc_http_send_preflight(conn);
     }
 
+    char suffix[160];
+
+    /*
+     * /products/{slug}/reviews is owned by the engagement module. Delegate it
+     * before the catalog's GET-only method check so review POSTs are accepted.
+     */
+    if (cc_api_path_suffix(conn, "/api/v1/products", suffix, sizeof suffix) == 0) {
+        const int review_status = cc_engagement_product_suffix(conn, cbdata, suffix);
+
+        if (review_status != -1) {
+            return review_status;
+        }
+    }
+
     if (!cc_http_is_method(conn, "GET") && !cc_http_is_method(conn, "HEAD")) {
         return cc_http_send_method_not_allowed(conn, "GET", "Use GET for this endpoint.");
     }
-
-    char suffix[160];
 
     if (cc_api_path_suffix(conn, "/api/v1/categories", suffix, sizeof suffix) == 0) {
         return handle_category_path(conn, &app->config, suffix);

@@ -1,18 +1,17 @@
 # Cross Cart — verification log
 
-Date: 2026-11-28
-Commit verified: `0481e07` (`fix(backend): compile portability and add API smoke test`)
+Date: 2026-11-29
 
 ## Environment used
 
 | Component | Version |
 |---|---|
 | Windows | Application Control enabled (see limitation below) |
-| Compiler | GCC 16.2.0 (MSYS2 UCRT64); also rebuilt with Clang 23.1.6 (LLVM-MinGW) |
+| Compilers | GCC 16.2.0 (MSYS2 UCRT64), Clang 23.1.6 (LLVM-MinGW), MSVC 19.52 (VS Build Tools 2026) |
 | CMake | 4.5.1 |
 | PostgreSQL | 18.7 (official EnterpriseDB Windows binaries) |
 | Frontend | Node.js 26.13.1, npm |
-| API | CivetWeb v1.16, libpq, OpenSSL 4.1, libargon2, json-c 0.19, libcurl 8.23 |
+| API dependencies | CivetWeb v1.16, libpq, OpenSSL 4.1, libargon2, json-c 0.19, libcurl 8.23 |
 
 ## Frontend
 
@@ -28,42 +27,37 @@ Result: all commands passed. Production build generated 98 routes (Bangla + Engl
 
 Browser checks:
 - Home, shop, product pages, categories, about, contact, info pages, cart and 404 render with no console errors.
-- Temporary mock API was used to verify register/login redirect, account overview, profile save, address create, orders and order detail. The mock route was removed afterwards.
+- Real full-stack account flow through the Next.js `/api/v1` proxy: login, account overview with real address/order data, profile save, address create, and session restoration after reload.
 
 ## Backend compile
 
-The backend was configured and built with the project's strict warning flags (`-Wall -Wextra -Wpedantic -Werror -Wshadow -Wformat=2 -Wundef`):
+The original core was compiled with GCC 16.2 and the project's strict warning flags (`-Wall -Wextra -Wpedantic -Werror -Wshadow -Wformat=2 -Wundef`). The complete API was then compiled and linked with Clang 23 and, finally, with the signed MSVC compiler.
 
-```bash
-cd backend
-cmake -S . -B build-msys-release -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCC_BUILD_TESTS=OFF \
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  -DCMAKE_PREFIX_PATH=/ucrt64 \
-  -DPostgreSQL_ROOT=/ucrt64 \
-  -DOPENSSL_ROOT_DIR=/ucrt64 \
-  -DCMAKE_C_COMPILER=gcc
-cmake --build build-msys-release --parallel
+The repeatable Windows build is:
+
+```bat
+backend\build-msvc.cmd
 ```
 
-Result: `crosscart-api.exe` linked successfully. Two portability warnings in our code were fixed before the successful build:
+It compiles `src/**/*.c`, CivetWeb, and links against the MSYS2 dependency import libraries. The complete API — including `cart.c`, `commerce.c`, `admin.c`, `auth_recovery.c`, `content.c`, `engagement.c` — linked successfully to `backend\build-msvc\crosscart-api.exe`.
 
-- `remote_addr` is a fixed array in CivetWeb's request struct, not a pointer.
+Portability fixes made during compilation:
+- CivetWeb's `remote_addr` is a fixed array, not a pointer.
 - A comment containing `/api/v1/*` triggered `-Wcomment`.
-
-Warnings from CivetWeb's own source are external to this project.
+- `log.c` now uses SRW locks and `gmtime_s` on Windows, pthreads/gmtime_r elsewhere.
+- Fixed an unused SQL parameter bug in the admin order-status update (4 bound parameters for a 2-parameter statement).
 
 ## Database
 
-PostgreSQL 18.7 was initialised locally and both migrations were applied with `ON_ERROR_STOP=1`:
+PostgreSQL 18.7 was initialised locally and all migrations were applied with `ON_ERROR_STOP=1`:
 
 ```bash
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0001_init.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0002_auth_catalog.sql
+psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0003_commerce_content.sql
 ```
 
-Result: both migrations applied cleanly.
+Result: all migrations applied cleanly.
 
 Database-level checks:
 
@@ -73,73 +67,94 @@ Database-level checks:
 | Products | 10 (all active) |
 | Product variants | 10 |
 | Inventory batches | 10 |
-| Test users | 1 |
-| Addresses | 1 |
-| Newsletter subscribers | 1 |
-| Contact submissions | 1 |
+| FAQs | 6 |
+| Published content pages | 3 |
+| Home banners | 3 |
+| Coupons | WELCOME10 seeded |
 
-Password hash prefix confirmed `$argon2id$v=...`; refresh token hashes are 64-character SHA-256 hex values; logged-out sessions were revoked.
+Password hashes are Argon2id (`$argon2id$v=19$...`), refresh token hashes are 64-character SHA-256 hex values, and logout/reset revoke sessions. Commerce tests confirmed stock decrement/reserve and restore after cancellation.
 
-## API smoke test
+## API test suites
 
-The live API was run on `127.0.0.1:18080` against the migrated database.
+All suites were run against the live MSVC-built API and PostgreSQL 18.7.
 
-```bash
-API_BASE_URL=http://127.0.0.1:18080/api/v1 node backend/tests/api_smoke.mjs
-```
+### `backend/tests/api_smoke.mjs` — 89 checks
 
-Result: 39/39 API checks passed:
-
+Covered:
 - health, readiness and metadata
-- categories list/detail (4 categories)
-- products list/detail (10 products, total 10)
-- register (201), duplicate email (409)
-- Argon2id login by phone and by email
-- `auth/me`, invalid token (401)
-- profile update
-- address create/list
-- orders list, empty state, unknown order (404)
-- newsletter subscribe
-- contact submission
-- refresh-token rotation, new access token valid
-- CORS preflight answered
-- logout (204) and refresh rejected after logout
+- categories/products/category detail/product detail
+- content page/FAQ/banner reads and missing-page 404
+- register, duplicate email, login by email and phone, `auth/me`, invalid token
+- profile, addresses, account orders
+- guest cart creation/cookie, add/update/merge and cookie clearing
+- checkout validation, coupon discount and total arithmetic
+- COD order creation, order-number format, idempotent replay, owner lookup, cancellation
+- wishlist add/list/remove
+- reviews list and delivered-order requirement
+- payment methods (COD live, other gateways disabled)
+- admin 403 for a customer
+- newsletter/contact
+- email verification resend/verify
+- refresh rotation, CORS, logout and refresh-after-logout
+- forgot/reset password, old-password rejection, single-use reset token
 
-### Full-stack browser test
+### `backend/tests/full_api_smoke.mjs` — 45 checks
 
-The Next.js dev server was started with `API_INTERNAL_URL=http://127.0.0.1:18090/api/v1`, so the browser used same-origin `/api/v1` requests through the Next rewrite. A real smoke-test account was logged in through the UI:
+Covered:
+- cart quantities, merge and totals
+- coupon validation, shipping and order total
+- order items/history, idempotency, stock decrement and cancellation/restock
+- wishlist and reviews
+- content endpoints
+- password reset/login with the new password and email verification
 
-- Login redirected to `/bn/account`.
-- Account overview loaded the real user, one saved address and order count.
-- Reloading the page restored the session through the rotating refresh cookie.
-- No browser console errors.
+### `backend/tests/admin_flow_smoke.mjs` — 21 checks
 
+Covered:
+- pending → confirmed → shipped → delivered transitions
+- invalid transition rejection
+- verified-purchase review creation, pending queue, approval and public visibility
+- admin coupon creation and listing
+
+**Total: 155 API checks passed.**
+
+## Full-stack browser test
+
+The Next.js dev server was started with `API_INTERNAL_URL=http://127.0.0.1:18096/api/v1`, making `/api/v1/*` same-origin through the Next rewrite.
+
+A real account was logged in through the UI:
+- login redirected to `/bn/account`
+- account overview loaded the real user, saved address and order data
+- profile save and address create worked
+- reloading restored the session through the rotating refresh cookie
+- no browser console errors
 
 ## Known environment limitation
 
-The host's Application Control policy blocks unsigned locally built executables after they have been used once (`0xC0E90002`). During this verification it blocked:
+The host's Application Control policy blocks unsigned locally built executables after they have been used once (`0xC0E90002`). It blocked GCC's `cc1`, LLVM-MinGW Clang, MSYS2 `psql`/`pg_ctl`, and some repeated API binary runs. The signed MSVC compiler remained usable and produced the final binary used for the 155 checks.
 
-- re-running the GCC-built `crosscart-api.exe`
-- GCC's `cc1.exe`
-- the LLVM-MinGW Clang driver after its first successful build
-- MSYS2's `psql.exe`/`pg_ctl.exe`
-
-The official signed PostgreSQL binaries remained usable, which allowed database checks. The Clang-built API binary ran long enough to complete the full 39-check smoke test and the browser E2E before it was blocked. For repeatable local builds, `backend/build-msvc.cmd` compiles the same sources with the signed MSVC compiler and links against the MSYS2 import libraries; Docker/Linux remains the supported deployment path:
+For repeatable builds and runs, use Docker Desktop/WSL2 or a Linux host:
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-The Dockerfile path has not been executed in this environment because Docker/WSL2 is not installed.
+The Docker image has **not** been run in this workspace because Docker/WSL2 is not installed. Run the API smoke tests against the containerized API:
 
-## Not covered
+```bash
+API_BASE_URL=http://localhost/api/v1 node backend/tests/api_smoke.mjs
+API_BASE_URL=http://localhost/api/v1 node backend/tests/full_api_smoke.mjs
+```
 
-The following are outside the verified customer-core API and remain pending:
+(The admin flow test needs a user with role `admin` and its credentials.)
 
-- `POST /orders`, checkout validation, stock reservation
-- Cart API (currently local storage)
-- bKash / Nagad / SSLCommerz payment APIs
-- Admin APIs and admin UI
-- Email verification and automated password reset
-- Login rate limiting and lockout
+## Not covered / external integrations
+
+- bKash / Nagad / SSLCommerz gateway calls and webhooks (COD is live and verified)
+- SMTP/SMS delivery for verification and password-reset tokens (dev returns `debug_token`; production requires a provider)
+- Cloudinary signed uploads
+- Admin UI (APIs are implemented)
+- Frontend checkout/cart integration (storefront still uses the local demo cart/catalog)
+- Login rate limiting/brute-force lockout
+- Full CMS/settings/audit-log admin surface

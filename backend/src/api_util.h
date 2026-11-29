@@ -56,6 +56,33 @@ int cc_api_json_field_string(json_object *object, const char *key, const char **
 /* JSON field helper: 0 absent, 1 valid bool, -1 wrong type. */
 int cc_api_json_field_bool(json_object *object, const char *key, int *out);
 
+/*
+ * JSON field helper for integer values.
+ * Returns 0 absent, 1 valid, -1 wrong type/out of range.
+ */
+int cc_api_json_field_int64(
+    json_object *object,
+    const char *key,
+    long long minimum,
+    long long maximum,
+    long long *out
+);
+
+/* JSON field helper: 0 absent, 1 object, 2 null, -1 wrong type. */
+int cc_api_json_field_object(json_object *object, const char *key, json_object **out);
+
+/*
+ * Parse the page/limit query parameters.
+ * Returns 0 on success, -1 when either value is malformed.
+ */
+int cc_api_pagination(
+    struct mg_connection *conn,
+    int default_limit,
+    int maximum_limit,
+    int *page,
+    int *limit
+);
+
 /* PostgreSQL text/number helpers. SQL NULL yields NULL. */
 json_object *cc_api_pg_string(const PGresult *result, int row, int column);
 json_object *cc_api_pg_int64(const PGresult *result, int row, int column);
