@@ -917,12 +917,11 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
         (void)cc_strlcpy(identifier, normalized, sizeof identifier);
     }
 
-    json_object_put(body);
-
     cc_db db;
     memset(&db, 0, sizeof db);
 
     if (cc_db_open(&db, config->database_url) != 0) {
+        json_object_put(body);
         return cc_http_send_error(
             conn,
             503,
@@ -941,6 +940,7 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
     PGresult *lookup_result = cc_db_exec(&db, lookup_sql, 1, lookup_params);
 
     if (lookup_result == NULL) {
+        json_object_put(body);
         cc_db_close(&db);
         return cc_http_send_error(
             conn,
@@ -953,6 +953,7 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
     if (!cc_db_result_ok(lookup_result)) {
         const int sent = cc_api_send_db_error(conn, "login lookup", lookup_result, &db);
         PQclear(lookup_result);
+        json_object_put(body);
         cc_db_close(&db);
         return sent;
     }
@@ -963,6 +964,7 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
             OPENSSL_cleanse(dummy_hash, sizeof dummy_hash);
         }
         PQclear(lookup_result);
+        json_object_put(body);
         cc_db_close(&db);
         return cc_http_send_error(
             conn,
@@ -977,6 +979,7 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
 
     if (!cc_auth_verify_password(password_hash, password_value)) {
         PQclear(lookup_result);
+        json_object_put(body);
         cc_db_close(&db);
         return cc_http_send_error(
             conn,
@@ -985,6 +988,8 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
             "The email/phone or password is incorrect."
         );
     }
+
+    json_object_put(body);
 
     if (strcmp(status, "active") != 0) {
         PQclear(lookup_result);
