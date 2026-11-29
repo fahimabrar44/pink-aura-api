@@ -41,6 +41,7 @@ RUN apt-get update \
         libargon2-1 \
         libcurl4t64 \
         libjson-c5 \
+        passwd \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --create-home --shell /usr/sbin/nologin crosscart
 

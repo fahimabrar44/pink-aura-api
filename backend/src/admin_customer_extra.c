@@ -18,24 +18,6 @@ static int send_customer_not_found(struct mg_connection *conn)
     return cc_http_send_error(conn, 404, "CUSTOMER_NOT_FOUND", "The customer was not found.");
 }
 
-static void copy_column(
-    const PGresult *result,
-    int row,
-    int column,
-    char *out,
-    size_t out_size
-)
-{
-    if (result == NULL || PQgetisnull(result, row, column)) {
-        if (out_size > 0) {
-            out[0] = '\0';
-        }
-        return;
-    }
-
-    (void)cc_strlcpy(out, PQgetvalue(result, row, column), out_size);
-}
-
 static json_object *customer_addresses(cc_db *db, const char *user_id)
 {
     const char *params[1] = { user_id };
