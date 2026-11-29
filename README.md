@@ -219,6 +219,28 @@ npm run build
 
 A standalone production image is defined in `frontend/Dockerfile` and used by `docker-compose.yml`.
 
+### Live API and frontend connection
+
+The production API is deployed at:
+
+```text
+https://http--pink-aura-api-live--47v2fc8fhqwv.code.run/api/v1
+```
+
+Point the frontend at it through the Next.js same-origin proxy so browser cookies and checkout requests stay first-party:
+
+```bash
+NEXT_PUBLIC_API_BASE_URL=/api/v1
+API_INTERNAL_URL=https://http--pink-aura-api-live--47v2fc8fhqwv.code.run/api/v1
+NEXT_PUBLIC_SITE_URL=https://your-frontend-domain
+```
+
+- **Vercel / Netlify:** add all three variables in the project environment settings, then redeploy.
+- **Docker / Northflank:** pass `API_INTERNAL_URL` as a build argument; the image default already points at the live API.
+- **Local development:** `frontend/.env.local` uses the same values with `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
+
+With `API_INTERNAL_URL` set, Next.js rewrites `/api/v1/*` to the live API. The browser only talks to the frontend origin, so CORS and third-party cookie restrictions do not affect login, cart or checkout.
+
 
 ### Database without Docker
 
