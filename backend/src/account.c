@@ -354,7 +354,7 @@ static int handle_profile(struct mg_connection *conn, const cc_config *config)
 
     char full_name[512];
     char email[256];
-    char phone[16];
+    char phone[32];
     const char *email_param = NULL;
     const char *phone_param = NULL;
 
@@ -1044,7 +1044,7 @@ static int handle_orders(struct mg_connection *conn, const cc_config *config)
         return send_db_unavailable(conn);
     }
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(offset_text, sizeof offset_text, "%lld", (long long)(page - 1) * (long long)limit);

@@ -5,7 +5,7 @@
 int cc_request_id(char out[33])
 {
     static const char hex[] = "0123456789abcdef";
-    unsigned char random_bytes[16];
+    unsigned char random_bytes[32];
 
     if (RAND_bytes(random_bytes, (int)sizeof random_bytes) != 1) {
         return -1;

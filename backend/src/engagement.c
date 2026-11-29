@@ -419,7 +419,7 @@ static int handle_reviews_list(
         : strtod(PQgetvalue(summary_result, 0, 1), NULL);
     PQclear(summary_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(

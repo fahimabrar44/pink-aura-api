@@ -249,7 +249,7 @@ static int query_product_list(
 
     PQclear(count_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(offset_text, sizeof offset_text, "%lld", offset);
@@ -540,7 +540,7 @@ static int handle_products(struct mg_connection *conn, const cc_config *config)
     }
 
     int featured = -1;
-    char featured_value[16];
+    char featured_value[32];
     const int featured_status = cc_api_query_param(
         conn,
         "featured",

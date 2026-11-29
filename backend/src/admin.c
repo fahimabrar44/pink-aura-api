@@ -294,7 +294,7 @@ static int handle_orders_list(struct mg_connection *conn, cc_db *db)
         : strtoll(PQgetvalue(count_result, 0, 0), NULL, 10);
     PQclear(count_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(
@@ -624,7 +624,7 @@ static int handle_products_list(struct mg_connection *conn, cc_db *db)
         return send_validation_error(conn, "page and limit must be positive integers.");
     }
 
-    char status[16];
+    char status[32];
     status[0] = '\0';
 
     const int status_found = cc_api_query_param(conn, "status", status, sizeof status);
@@ -688,7 +688,7 @@ static int handle_products_list(struct mg_connection *conn, cc_db *db)
         : strtoll(PQgetvalue(count_result, 0, 0), NULL, 10);
     PQclear(count_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(
@@ -820,7 +820,7 @@ static int handle_product_update(
         return send_validation_error(conn, "One or more product fields have invalid values.");
     }
 
-    char status[16];
+    char status[32];
     status[0] = '\0';
     const int has_status = status_kind == 1;
 
@@ -1010,7 +1010,7 @@ static int handle_customers(struct mg_connection *conn, cc_db *db)
         : strtoll(PQgetvalue(count_result, 0, 0), NULL, 10);
     PQclear(count_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(
@@ -1114,7 +1114,7 @@ static int handle_inventory(struct mg_connection *conn, cc_db *db)
         return send_validation_error(conn, "low_stock must be true or false.");
     }
 
-    char expiring_text[16];
+    char expiring_text[32];
     expiring_text[0] = '\0';
     found = cc_api_query_param(conn, "expiring_days", value, sizeof value);
 
@@ -1236,7 +1236,7 @@ static int handle_reviews_list(struct mg_connection *conn, cc_db *db)
         return send_validation_error(conn, "page and limit must be positive integers.");
     }
 
-    char status[16];
+    char status[32];
     status[0] = '\0';
 
     const int status_found = cc_api_query_param(conn, "status", status, sizeof status);
@@ -1302,7 +1302,7 @@ static int handle_reviews_list(struct mg_connection *conn, cc_db *db)
         : strtoll(PQgetvalue(count_result, 0, 0), NULL, 10);
     PQclear(count_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(
@@ -1414,7 +1414,7 @@ static int handle_review_update(
         return send_validation_error(conn, "status must be approved or rejected.");
     }
 
-    char status[16];
+    char status[32];
     (void)cc_strlcpy(status, status_value, sizeof status);
 
     const char *reply_value = NULL;
@@ -1652,7 +1652,7 @@ static int handle_coupons_list(struct mg_connection *conn, cc_db *db)
         : strtoll(PQgetvalue(count_result, 0, 0), NULL, 10);
     PQclear(count_result);
 
-    char limit_text[16];
+    char limit_text[32];
     char offset_text[32];
     (void)snprintf(limit_text, sizeof limit_text, "%d", limit);
     (void)snprintf(
@@ -1939,8 +1939,8 @@ static int handle_coupon_create(struct mg_connection *conn, cc_db *db)
     char value_text[32];
     char min_text[32];
     char max_text[32];
-    char usage_text[16];
-    char per_user_text[16];
+    char usage_text[32];
+    char per_user_text[32];
     (void)snprintf(value_text, sizeof value_text, "%lld", value);
     (void)snprintf(min_text, sizeof min_text, "%lld", min_order);
     (void)snprintf(max_text, sizeof max_text, "%lld", max_discount);
@@ -2089,7 +2089,7 @@ int cc_admin_handle(struct mg_connection *conn, void *cbdata)
     }
 
     char role[32];
-    char status[16];
+    char status[32];
     (void)cc_strlcpy(role, PQgetvalue(role_result, 0, 0), sizeof role);
     (void)cc_strlcpy(status, PQgetvalue(role_result, 0, 1), sizeof status);
     PQclear(role_result);

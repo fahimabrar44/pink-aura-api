@@ -38,7 +38,7 @@ static int check_root_path(
     const char *prefix
 )
 {
-    char suffix[16];
+    char suffix[32];
 
     if (cc_api_path_suffix(conn, prefix, suffix, sizeof suffix) != 0) {
         return cc_http_send_error(conn, 404, "NOT_FOUND", "The requested endpoint does not exist.");
@@ -192,7 +192,7 @@ static int handle_contact(struct mg_connection *conn, const cc_config *config)
 
     char name[512];
     char email[256];
-    char phone[16];
+    char phone[32];
     char subject[801];
     char message[20001];
     int has_phone = 0;

@@ -39,7 +39,7 @@ typedef struct cc_admin_product_input {
     char size_bn[CC_ADMIN_SIZE_SIZE];
     char size_en[CC_ADMIN_SIZE_SIZE];
     char pack_label[CC_ADMIN_SIZE_SIZE];
-    char status[16];
+    char status[32];
     int is_featured;
     long long price;
     long long compare_at_price;
@@ -1010,8 +1010,8 @@ static int insert_initial_variant(
             (void)snprintf(batch_no, sizeof batch_no, "INIT-%.60s", variant_sku);
         }
 
-        char expiry[16];
-        char mfg[16];
+        char expiry[32];
+        char mfg[32];
         int expiry_present = 0;
         int mfg_present = 0;
         (void)cc_admin_json_string(body, "expiry_date", expiry, sizeof expiry, &expiry_present);
@@ -1767,8 +1767,8 @@ static int handle_inventory_receive(
 
     char variant_id[40];
     char batch_no[81];
-    char expiry[16];
-    char mfg[16];
+    char expiry[32];
+    char mfg[32];
     int variant_present = 0;
     int batch_present = 0;
     int expiry_present = 0;
@@ -2052,8 +2052,8 @@ static int handle_inventory_patch(
         return body_status;
     }
 
-    char expiry[16];
-    char mfg[16];
+    char expiry[32];
+    char mfg[32];
     int expiry_present = 0;
     int mfg_present = 0;
     (void)cc_admin_json_string(body, "expiry_date", expiry, sizeof expiry, &expiry_present);

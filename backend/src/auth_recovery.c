@@ -935,7 +935,7 @@ static int recovery_endpoint(
         return cc_http_send_preflight(conn);
     }
 
-    char suffix[16];
+    char suffix[32];
 
     if (cc_api_path_suffix(conn, prefix, suffix, sizeof suffix) != 0
         || (suffix[0] != '\0' && strcmp(suffix, "/") != 0)) {

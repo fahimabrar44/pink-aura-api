@@ -339,7 +339,7 @@ static int create_session(
     size_t session_id_size
 )
 {
-    char ttl[16];
+    char ttl[32];
     const int ttl_length = snprintf(ttl, sizeof ttl, "%d", ttl_seconds);
 
     if (ttl_length < 0 || (size_t)ttl_length >= sizeof ttl) {
@@ -597,7 +597,7 @@ static int handle_register(struct mg_connection *conn, const cc_config *config)
 
     char full_name[512];
     char email[256];
-    char phone[16];
+    char phone[32];
     int has_email = 0;
     int has_phone = 0;
 
@@ -903,7 +903,7 @@ static int handle_login(struct mg_connection *conn, const cc_config *config)
         }
         (void)cc_strlcpy(identifier, normalized, sizeof identifier);
     } else {
-        char normalized[16];
+        char normalized[32];
 
         if (cc_normalize_phone(identifier, normalized, sizeof normalized) != 0) {
             json_object_put(body);

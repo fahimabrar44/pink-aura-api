@@ -880,7 +880,7 @@ static int handle_add_item(struct mg_connection *conn, const cc_config *config)
     const char *status_text = PQgetvalue(variant_result, 0, 2);
 
     char price_copy[32];
-    char product_status[16];
+    char product_status[32];
     (void)cc_strlcpy(price_copy, price_text, sizeof price_copy);
     (void)cc_strlcpy(product_status, status_text, sizeof product_status);
     PQclear(variant_result);
@@ -953,7 +953,7 @@ static int handle_add_item(struct mg_connection *conn, const cc_config *config)
     }
 
     if (PQntuples(item_result) == 1) {
-        char quantity_text[16];
+        char quantity_text[32];
         (void)snprintf(quantity_text, sizeof quantity_text, "%lld", new_quantity);
 
         const char *update_params[3] = {
@@ -982,7 +982,7 @@ static int handle_add_item(struct mg_connection *conn, const cc_config *config)
 
         PQclear(update_result);
     } else {
-        char quantity_text[16];
+        char quantity_text[32];
         (void)snprintf(quantity_text, sizeof quantity_text, "%lld", new_quantity);
         const char *insert_params[4] = {
             cart_ref.id,
@@ -1154,7 +1154,7 @@ static int handle_update_item(
         );
     }
 
-    char quantity_text[16];
+    char quantity_text[32];
     (void)snprintf(quantity_text, sizeof quantity_text, "%lld", quantity);
     const char *update_params[2] = { item_id, quantity_text };
     PGresult *update_result = cc_db_exec(
@@ -1331,7 +1331,7 @@ static int merge_guest_items(
             continue;
         }
 
-        char merged_text[16];
+        char merged_text[32];
         (void)snprintf(merged_text, sizeof merged_text, "%lld", merged);
 
         PGresult *upsert_result = NULL;

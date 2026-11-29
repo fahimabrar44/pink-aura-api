@@ -104,7 +104,7 @@ static void load_smtp_config(cc_config *config)
         return;
     }
 
-    char port[16];
+    char port[32];
     (void)read_env_string("SMTP_PORT", port, sizeof port, "587");
     const char *scheme = strcmp(port, "465") == 0 ? "smtps" : "smtp";
     (void)snprintf(

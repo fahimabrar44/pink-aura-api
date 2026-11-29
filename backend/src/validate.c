@@ -282,7 +282,7 @@ int cc_normalize_phone(const char *input, char *out, size_t out_size)
         return -1;
     }
 
-    char digits[16];
+    char digits[32];
     size_t digit_count = 0;
     int has_plus = 0;
     int seen_digit = 0;

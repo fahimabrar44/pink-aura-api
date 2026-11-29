@@ -20,7 +20,7 @@ typedef struct cc_admin_banner_input {
     char image_url[501];
     char link_url[501];
     char cta_label[101];
-    char theme[16];
+    char theme[32];
     char body[2001];
     char starts_at[41];
     char ends_at[41];

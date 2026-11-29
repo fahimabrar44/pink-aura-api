@@ -42,8 +42,6 @@ RUN set -eux; \
     for attempt in 1 2 3; do \
         if apt-get -o Acquire::Retries=3 update \
             && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
-                ca-certificates \
-                curl \
                 libpq5 \
                 libssl3t64 \
                 libargon2-1 \
@@ -56,12 +54,10 @@ RUN set -eux; \
     done; \
     rm -rf /var/lib/apt/lists/*
 
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/crosscart-api /usr/local/bin/crosscart-api
 
 USER 10001:10001
 EXPOSE 8080
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["curl", "-fsS", "http://127.0.0.1:8080/health"]
 
 ENTRYPOINT ["/usr/local/bin/crosscart-api"]

@@ -1413,7 +1413,7 @@ static int allocate_order_item(
         const long long allocated = remaining < available ? remaining : available;
         const char *batch_id = PQgetvalue(batch_result, batch_row, 0);
 
-        char allocated_text[16];
+        char allocated_text[32];
         (void)snprintf(allocated_text, sizeof allocated_text, "%lld", allocated);
 
         const char *update_params[2] = { batch_id, allocated_text };
@@ -1442,7 +1442,7 @@ static int allocate_order_item(
             break;
         }
 
-        char movement_text[16];
+        char movement_text[32];
         (void)snprintf(movement_text, sizeof movement_text, "-%lld", allocated);
         const char *movement_params[4] = {
             variant_id,
@@ -1500,7 +1500,7 @@ static int allocate_order_item(
         JSON_C_TO_STRING_PLAIN
     );
 
-    char quantity_text[16];
+    char quantity_text[32];
     char price_text[32];
     char line_text[32];
     (void)snprintf(quantity_text, sizeof quantity_text, "%lld", quantity);
@@ -1622,7 +1622,7 @@ int cc_commerce_restock_order(
                 continue;
             }
 
-            char quantity_text[16];
+            char quantity_text[32];
             (void)snprintf(quantity_text, sizeof quantity_text, "%lld", quantity);
 
             const char *batch_id = json_object_get_string(batch_value);
@@ -1700,7 +1700,7 @@ static int handle_checkout_validate(struct mg_connection *conn, const cc_config 
         return body_status;
     }
 
-    char payment_method[16];
+    char payment_method[32];
     const int payment_status = parse_payment_method(
         conn,
         body,
@@ -1744,7 +1744,7 @@ static int handle_checkout_validate(struct mg_connection *conn, const cc_config 
 
     json_object *snapshot = NULL;
     char guest_email[256];
-    char guest_phone[16];
+    char guest_phone[32];
     const int address_status = resolve_address_snapshot(
         conn,
         &db,
@@ -2058,7 +2058,7 @@ static int handle_create_order(struct mg_connection *conn, const cc_config *conf
         return body_status;
     }
 
-    char payment_method[16];
+    char payment_method[32];
     const int payment_status = parse_payment_method(
         conn,
         body,
@@ -2137,7 +2137,7 @@ static int handle_create_order(struct mg_connection *conn, const cc_config *conf
 
     json_object *snapshot = NULL;
     char guest_email[256];
-    char guest_phone[16];
+    char guest_phone[32];
     const int address_status = resolve_address_snapshot(
         conn,
         &db,
@@ -2729,7 +2729,7 @@ static int handle_get_order(
     }
 
     char email[256];
-    char phone[16];
+    char phone[32];
     email[0] = '\0';
     phone[0] = '\0';
 
@@ -2866,7 +2866,7 @@ static int handle_track_order(struct mg_connection *conn, const cc_config *confi
     }
 
     char email[256];
-    char phone[16];
+    char phone[32];
     email[0] = '\0';
     phone[0] = '\0';
 

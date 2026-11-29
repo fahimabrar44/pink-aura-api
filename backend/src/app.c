@@ -105,7 +105,7 @@ static int handle_meta(struct mg_connection *conn, void *cbdata)
         pg_version % 10000
     );
 
-    char argon2_version[16];
+    char argon2_version[32];
     (void)snprintf(argon2_version, sizeof argon2_version, "%u", (unsigned)ARGON2_VERSION_NUMBER);
 
     json_object *root = json_object_new_object();
@@ -300,7 +300,7 @@ int cc_app_start(cc_app *app)
     cc_http_set_cors(app->config.cors_origins);
 
     char listening_ports[96];
-    char num_threads[16];
+    char num_threads[32];
 
     (void)snprintf(
         listening_ports,

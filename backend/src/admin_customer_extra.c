@@ -310,8 +310,8 @@ static int handle_customer_update(
 
     char full_name[121];
     char email[256];
-    char phone[16];
-    char status[16];
+    char phone[32];
+    char status[32];
     char target_role[32];
     int has_name = 0;
     int has_email = 0;
@@ -592,7 +592,7 @@ static int handle_customer_email(
 
     int sent = 0;
     int queued = 1;
-    char delivery[16] = "outbox";
+    char delivery[32] = "outbox";
     char mail_error[256];
     mail_error[0] = '\0';
 
