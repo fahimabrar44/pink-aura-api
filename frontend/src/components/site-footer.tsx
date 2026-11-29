@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import type { Category, Locale } from "@/lib/catalog";
 import { getCopyrightYear } from "@/lib/copyright";
 import { container } from "@/lib/styles";
+import { SUPPORT_PHONE } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
 async function CopyrightLine({ rights }: { rights: string }) {
@@ -72,7 +73,7 @@ export function SiteFooter({ categories }: { categories: Category[] }) {
 
             <address className="mt-5 space-y-2.5 text-[12px] not-italic text-cream/70">
               <a
-                href="tel:+919830012345"
+                href={`tel:${SUPPORT_PHONE}`}
                 className="flex items-center gap-2.5 transition-colors hover:text-gold"
               >
                 <Phone className="size-3.5 shrink-0 text-gold" strokeWidth={1.7} />
