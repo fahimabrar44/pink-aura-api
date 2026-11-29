@@ -23,7 +23,7 @@ npm run typecheck
 npm run build
 ```
 
-Result: all commands passed. Production build generated 101 routes (Bangla + English), including account, auth, checkout, admin, category, product, info and 404 routes.
+Result: all commands passed. Production build generated 102 routes (Bangla + English), including account, auth, checkout, tracking, admin, category, product, info and 404 routes.
 
 Browser checks:
 - Home, shop, product pages, categories, about, contact, info pages, cart and 404 render with no console errors.
@@ -56,6 +56,7 @@ psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0001_init.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0002_auth_catalog.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0003_commerce_content.sql
 psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0004_admin_control.sql
+psql -p 55432 -U crosscart -d crosscart -f backend/migrations/0005_remove_hero_offers.sql
 ```
 
 Result: all migrations applied cleanly.
@@ -79,7 +80,7 @@ Password hashes are Argon2id (`$argon2id$v=19$...`), refresh token hashes are 64
 
 All suites were run against the live MSVC-built API and PostgreSQL 18.7.
 
-### `backend/tests/api_smoke.mjs` — 89 checks
+### `backend/tests/api_smoke.mjs` — 92 checks
 
 Covered:
 - health, readiness and metadata
@@ -90,6 +91,7 @@ Covered:
 - guest cart creation/cookie, add/update/merge and cookie clearing
 - checkout validation, coupon discount and total arithmetic
 - COD order creation, order-number format, idempotent replay, owner lookup, cancellation
+- public order tracking by order number + phone and + email, wrong contact rejection
 - wishlist add/list/remove
 - reviews list and delivered-order requirement
 - payment methods (COD live, other gateways disabled)
@@ -117,7 +119,7 @@ Covered:
 - verified-purchase review creation, pending queue, approval and public visibility
 - admin coupon creation and listing
 
-**Total: 198 API checks passed.** This includes the 43-check extended admin control suite below.
+**Total: 201 API checks passed.** This includes the 43-check extended admin control suite below.
 
 ## Full-stack browser test
 
@@ -142,6 +144,7 @@ Guest and signed-in COD checkout were exercised against the live Next.js proxy a
 | Signed-in checkout with new address | Order `CC-261129-0041` placed |
 | Signed-in checkout with saved address | Order `CC-261129-0043` placed |
 | Success screen → order detail link | Opened the real order page with items, totals and timeline |
+| Public order tracking | Guest order `CC-261129-0055` tracked by order number + phone after guest checkout |
 | Cart after successful order | Local cart and header count cleared |
 
 The browser console reported no errors during any checkout step. The server recalculated subtotal, discount, delivery and total on every review; the client never sends prices.
@@ -178,7 +181,7 @@ The extended admin surface was added in `admin_catalog_extra.c`, `admin_customer
 - SMTP delivery through libcurl, with outbox/notification fallback
 - public `/content/site` for SSR home copy and active offers
 
-Migration `0004_admin_control.sql` applied cleanly on the local PostgreSQL 18.7 database: banner subtitle/CTA/theme/body columns, banner window index and the `storefront.home` setting.
+Migration `0004_admin_control.sql` applied cleanly on the local PostgreSQL 18.7 database: banner subtitle/CTA/theme/body columns, banner window index and the `storefront.home` setting. `0005_remove_hero_offers.sql` removed the two placeholder hero offers; one seeded home offer remains.
 
 The extended backend compiles and links with MSVC with zero `/W4` warnings. `backend/tests/admin_control_smoke.mjs` covers all of the new endpoints and passed **43/43** against the live extended API and PostgreSQL.
 
@@ -196,7 +199,7 @@ The API was rebuilt and started after an initial Application Control block; repe
 
 ## Storefront SSR check
 
-`npm run build` still generated 101 routes after moving home, shop, category, product and info content to server-side data with fallback. Browser smoke checks against the still-running API build confirmed:
+`npm run build` still generated 102 routes after moving home, shop, category, product and info content to server-side data with fallback, plus the dynamic tracking route. Browser smoke checks against the still-running API build confirmed:
 
 - API-backed product cards in shop and home
 - product detail pages
@@ -208,7 +211,7 @@ The editable home copy/offers path uses the new `/content/site` endpoint. The AP
 
 ## Known environment limitation
 
-The host's Application Control policy blocks unsigned locally built executables unpredictably (`0xC0E90002`). It blocked GCC's `cc1`, LLVM-MinGW Clang, MSYS2 `psql`/`pg_ctl`, some repeated API binary runs, and initially the extended API build. The signed MSVC compiler remained usable; after a later launch the extended binary ran and completed the 43-check admin control suite. All 198 checks were run against the same PostgreSQL schema, including migration 0004.
+The host's Application Control policy blocks unsigned locally built executables unpredictably (`0xC0E90002`). It blocked GCC's `cc1`, LLVM-MinGW Clang, MSYS2 `psql`/`pg_ctl`, some repeated API binary runs, and initially the extended API build. The signed MSVC compiler remained usable; after a later launch the extended binary ran and completed the 43-check admin control suite. All 201 checks were run against the same PostgreSQL schema, including migrations 0004 and 0005.
 
 For repeatable builds and runs, use Docker Desktop/WSL2 or a Linux host:
 

@@ -2814,6 +2814,125 @@ static int handle_get_order(
     return sent;
 }
 
+static int handle_track_order(struct mg_connection *conn, const cc_config *config)
+{
+    json_object *body = NULL;
+    const int body_status = cc_api_read_json(conn, &body);
+
+    if (body_status != 0) {
+        return body_status;
+    }
+
+    const char *order_value = NULL;
+    const char *contact_value = NULL;
+    const int order_kind = cc_api_json_field_string(body, "order_number", &order_value);
+    const int contact_kind = cc_api_json_field_string(body, "contact", &contact_value);
+
+    if (order_kind != 1 || order_value == NULL
+        || contact_kind != 1 || contact_value == NULL) {
+        json_object_put(body);
+        return send_validation_error(
+            conn,
+            "order_number and contact (email or phone) are required."
+        );
+    }
+
+    char order_number[41];
+    char contact[256];
+
+    if (cc_strlcpy(order_number, order_value, sizeof order_number) >= sizeof order_number
+        || cc_strlcpy(contact, contact_value, sizeof contact) >= sizeof contact) {
+        json_object_put(body);
+        return send_validation_error(conn, "The tracking details are too long.");
+    }
+
+    cc_trim_whitespace(order_number);
+    cc_trim_whitespace(contact);
+
+    if (!cc_validate_text(order_number, 5, 40)
+        || !cc_validate_text(contact, 3, 255)) {
+        json_object_put(body);
+        return send_validation_error(conn, "Enter a valid order number and contact.");
+    }
+
+    char email[256];
+    char phone[16];
+    email[0] = '\0';
+    phone[0] = '\0';
+
+    if (strchr(contact, '@') != NULL) {
+        if (cc_normalize_email(contact, email, sizeof email) != 0) {
+            json_object_put(body);
+            return send_validation_error(conn, "Enter a valid email address or phone number.");
+        }
+    } else {
+        if (cc_normalize_phone(contact, phone, sizeof phone) != 0) {
+            json_object_put(body);
+            return send_validation_error(conn, "Enter a valid email address or phone number.");
+        }
+    }
+
+    cc_db db;
+    memset(&db, 0, sizeof db);
+
+    if (cc_db_open(&db, config->database_url) != 0) {
+        json_object_put(body);
+        return send_db_unavailable(conn);
+    }
+
+    const char *params[3] = {
+        order_number,
+        email[0] != '\0' ? email : NULL,
+        phone[0] != '\0' ? phone : NULL
+    };
+
+    PGresult *result = cc_db_exec(
+        &db,
+        "SELECT o.id::text FROM orders o LEFT JOIN users u ON u.id = o.user_id "
+        "WHERE upper(o.order_number) = upper($1) AND ("
+        "  ($2::citext IS NOT NULL AND (u.email = $2::citext "
+        "       OR o.guest_email = $2::citext)) "
+        "  OR ($3::text IS NOT NULL AND (u.phone = $3 OR o.guest_phone = $3 "
+        "       OR o.shipping_address->>'phone' = $3))"
+        ") LIMIT 1",
+        3,
+        params
+    );
+
+    json_object_put(body);
+
+    if (result == NULL) {
+        cc_db_close(&db);
+        return send_db_unavailable(conn);
+    }
+
+    if (!cc_db_result_ok(result)) {
+        const int sent = cc_api_send_db_error(conn, "order track", result, &db);
+        PQclear(result);
+        cc_db_close(&db);
+        return sent;
+    }
+
+    if (PQntuples(result) != 1) {
+        PQclear(result);
+        cc_db_close(&db);
+        return cc_http_send_error(
+            conn,
+            404,
+            "ORDER_NOT_FOUND",
+            "No order matched that order number and contact."
+        );
+    }
+
+    char order_id[40];
+    (void)cc_strlcpy(order_id, PQgetvalue(result, 0, 0), sizeof order_id);
+    PQclear(result);
+
+    const int sent = send_order_json(conn, &db, order_id, 200);
+    cc_db_close(&db);
+    return sent;
+}
+
 static int handle_cancel_order(
     struct mg_connection *conn,
     const cc_config *config,
@@ -3157,6 +3276,13 @@ int cc_commerce_orders_handle(struct mg_connection *conn, void *cbdata)
             return cc_http_send_method_not_allowed(conn, "POST", "Use POST for this endpoint.");
         }
         return handle_create_order(conn, &app->config);
+    }
+
+    if (strcmp(suffix, "/track") == 0) {
+        if (!cc_http_is_method(conn, "POST")) {
+            return cc_http_send_method_not_allowed(conn, "POST", "Use POST for this endpoint.");
+        }
+        return handle_track_order(conn, &app->config);
     }
 
     if (strncmp(suffix, "/", 1) != 0) {

@@ -144,7 +144,7 @@ async function main() {
 
     const banners = await request("/content/banners?placement=home");
     check(banners.response.status === 200 && Array.isArray(banners.data?.banners), "banners 200");
-    check(banners.data.banners.length >= 3, "seeded banners", String(banners.data.banners?.length));
+    check(banners.data.banners.length >= 1, "seeded banners", String(banners.data.banners?.length));
   }
 
   {
@@ -331,6 +331,24 @@ async function main() {
   {
     const lookup = await request(`/orders/${orderId}`, { token: accessToken });
     check(lookup.response.status === 200 && lookup.data?.order?.id === orderId, "order lookup by owner");
+
+    const trackPhone = await request("/orders/track", {
+      method: "POST",
+      body: { order_number: orderNumber, contact: phone },
+    });
+    check(trackPhone.response.status === 200 && trackPhone.data?.order?.id === orderId, "public order track by phone");
+
+    const trackEmail = await request("/orders/track", {
+      method: "POST",
+      body: { order_number: orderNumber.toLowerCase(), contact: email },
+    });
+    check(trackEmail.response.status === 200 && trackEmail.data?.order?.id === orderId, "public order track by email");
+
+    const trackWrong = await request("/orders/track", {
+      method: "POST",
+      body: { order_number: orderNumber, contact: "01700000000" },
+    });
+    check(trackWrong.response.status === 404, "public order track rejects wrong contact");
 
     const cancel = await request(`/orders/${orderId}/cancel`, {
       method: "POST",

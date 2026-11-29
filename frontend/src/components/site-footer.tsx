@@ -37,6 +37,7 @@ export function SiteFooter() {
         { label: t("links.faq"), href: "/info/faq" },
         { label: t("links.shipping"), href: "/info/shipping" },
         { label: t("links.returns"), href: "/info/returns" },
+        { label: t("links.trackOrder"), href: "/track-order" },
         { label: t("links.privacy"), href: "/info/privacy" },
       ],
     },

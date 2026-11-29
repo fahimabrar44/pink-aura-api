@@ -16,7 +16,7 @@ Phase 0-4 customer experience and admin core are implemented. The storefront is 
 
 The C backend now covers the full customer API plus the complete store-control admin API: auth and recovery, catalog, cart, checkout validation, COD order placement with FEFO stock reservation, cancellation/restock, order history, wishlist, verified reviews, content, newsletter/contact, and admin dashboard/order/product/variant/inventory/customer/email/review/coupon/content endpoints. See `backend/openapi.yaml` and the API table below.
 
-The API is built and exercised locally on Windows. The Docker image has not been run in this workspace. The storefront uses the API-backed catalogue/content when `API_INTERNAL_URL` is available and falls back to the curated demo catalogue and built-in bilingual copy otherwise; the cart is local-first, and checkout mirrors it into the C cart API before validating stock, delivery, coupons and placing a COD order. Online payment gateways and Cloudinary uploads remain external integrations; email sends through SMTP when configured and is otherwise queued. The complete staff admin panel is implemented at `/[locale]/admin`.
+The API is built and exercised locally on Windows. The Docker image has not been run in this workspace. The storefront uses the API-backed catalogue/content when `API_INTERNAL_URL` is available and falls back to the curated demo catalogue and built-in bilingual copy otherwise; the cart is local-first, and checkout mirrors it into the C cart API before validating stock, delivery, coupons and placing a COD order. Guest checkout and public order tracking work without an account. Online payment gateways and Cloudinary uploads remain external integrations; email sends through SMTP when configured and is otherwise queued. The complete staff admin panel is implemented at `/[locale]/admin`.
 
 ## Storefront routes
 
@@ -32,6 +32,7 @@ The API is built and exercised locally on Windows. The Docker image has not been
 | `/[locale]/info/[slug]` | FAQ, shipping, returns, privacy, terms |
 | `/[locale]/cart` | Local-first cart, synced to the API at checkout |
 | `/[locale]/checkout` | Complete COD checkout with saved/new address, coupon, review and order confirmation |
+| `/[locale]/track-order` | Public order tracking with order number + phone/email, no sign-in |
 | `/[locale]/admin` | Complete staff control room: orders/print, products, variants, inventory, customers, email, reviews, coupons, content/offers/pages/FAQs |
 | `/[locale]/auth/login` | Login with email or phone |
 | `/[locale]/auth/register` | Register with email or phone |
@@ -61,6 +62,8 @@ Locale negotiation uses `/bn` (default) and `/en`.
 5. “Place COD order” posts to `/orders` with an `Idempotency-Key`. The API reserves stock FEFO, clears the cart and returns the order. The success screen shows the order number and links signed-in customers to the order detail page.
 
 Free delivery inside Dhaka applies at BDT 3,000+; outside Dhaka the delivery fee is BDT 120. The API is the source of truth for every total; money is stored as integer paisa.
+
+Guest checkout is first-class: no account is required. After placing an order, the confirmation screen links to `/[locale]/track-order` where the customer enters the order number and the phone/email used at checkout. `POST /orders/track` verifies that pair and returns the order items, status timeline, address and totals without a login.
 
 ## Admin panel
 
@@ -225,6 +228,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0001_init.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0002_auth_catalog.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0003_commerce_content.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0004_admin_control.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0005_remove_hero_offers.sql
 ```
 
 ## API conventions
@@ -275,6 +279,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/0004_admin_control
 | POST | `/cart/merge` | Merge a guest cart into the signed-in cart |
 | POST | `/checkout/validate` | Server-side totals, coupon and stock validation |
 | POST | `/orders` | Place a COD order with `Idempotency-Key` |
+| POST | `/orders/track` | Public order tracking by order number + email/phone |
 | GET | `/orders/{id}` | Order detail for the owner |
 | POST | `/orders/{id}/cancel` | Cancel a pending/confirmed order and restock |
 | GET | `/payments/methods` | Enabled/available payment providers (COD live) |
@@ -323,16 +328,17 @@ The backend source is the source of truth while the API is being finalized; see 
 
 ## Verification
 
-- **Frontend:** `npm run lint`, `npm run typecheck` and `npm run build` pass; 101 routes are generated.
+- **Frontend:** `npm run lint`, `npm run typecheck` and `npm run build` pass; 102 routes are generated.
 - **Backend compile:** built successfully with GCC 16.2 (MSYS2 UCRT64) and Clang 23.1.6, and the complete API (including cart, commerce, recovery, content, engagement and admin modules) was compiled and linked with MSVC using `backend/build-msvc.cmd`.
-- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql`, `0003_commerce_content.sql` and `0004_admin_control.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, banners).
-- **API smoke:** **198 checks passed** across four suites:
-  - `api_smoke.mjs` — 89 checks: health, catalog, content, auth/recovery, guest cart, merge, checkout, coupon, COD order/idempotency/cancel, wishlist, reviews, payments, admin 403, newsletter, contact, CORS, logout.
+- **Database:** PostgreSQL 18.7 initialized locally; `0001_init.sql`, `0002_auth_catalog.sql`, `0003_commerce_content.sql`, `0004_admin_control.sql` and `0005_remove_hero_offers.sql` applied cleanly (4 categories, 10 products, variants, batches, FAQs, pages, one home offer).
+- **API smoke:** **201 checks passed** across four suites:
+  - `api_smoke.mjs` — 92 checks: health, catalog, content, auth/recovery, guest cart, merge, checkout, coupon, COD order/idempotency/cancel, public order tracking by phone/email, wishlist, reviews, payments, admin 403, newsletter, contact, CORS, logout.
   - `full_api_smoke.mjs` — 45 checks: commerce totals, stock decrement/restore, order detail/history, review and content flows.
   - `admin_flow_smoke.mjs` — 21 checks: delivered order transitions, verified review moderation, admin coupon create/list.
   - `admin_control_smoke.mjs` — 43 checks: order detail, product CRUD/variants, inventory receive/adjust, customer profile/update/email, review product filter, storefront settings, offers, pages and FAQs.
 - **Full-stack browser E2E:** the Next.js dev proxy routed `/api/v1/*` to the live C API. Login, account overview with real address/order data, profile save, address create, and session restoration after reload were verified in the browser with no console errors.
 - **Checkout E2E:** guest checkout (new address, `UITEST1129` coupon, outside-Dhaka delivery), signed-in checkout with a saved address, server totals, COD order placement and the success-to-order-detail link were exercised in the browser with no console errors. Orders `CC-261129-0041`, `-0042` and `-0043` were created.
+- **Guest checkout + public tracking E2E:** a fresh guest order (`CC-261129-0055`) was placed without signing in, then tracked from the success link using only the order number and phone number; items, status and timeline loaded with no console errors.
 - **Admin panel E2E:** customer access is rejected; staff sign-in opens the dashboard; order `pending → confirmed`, product price/status save, coupon creation and every admin tab were exercised in the browser with no console errors.
 - **Storefront SSR E2E:** home, shop, category, product detail and cart were re-checked after moving them to the API-backed SSR catalogue; API products appeared, an API product was added to the cart, and pages had no browser console errors.
 - **Extended admin control:** order detail/invoice/label, product/variant/inventory CRUD, customer profile/email, review filters/delete, offers/pages/FAQs and home-copy editing are implemented and live-tested by `admin_control_smoke.mjs` (43 checks).

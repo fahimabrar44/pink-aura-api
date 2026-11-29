@@ -198,7 +198,7 @@ async function main() {
     const faqs = await req("/content/faqs");
     check(faqs.response.status === 200 && faqs.data.faqs.length >= 6, "content faqs");
     const banners = await req("/content/banners?placement=home");
-    check(banners.response.status === 200 && banners.data.banners.length >= 3, "content banners");
+    check(banners.response.status === 200 && banners.data.banners.length >= 1, "content banners");
   }
 
   {

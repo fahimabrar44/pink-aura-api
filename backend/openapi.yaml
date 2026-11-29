@@ -3766,3 +3766,43 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+
+  /orders/track:
+    post:
+      tags: [checkout]
+      summary: Track an order without signing in
+      description: |
+        Requires the order number plus the email or phone used at checkout.
+        Guest orders and registered-customer orders are both supported.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_number, contact]
+              properties:
+                order_number:
+                  type: string
+                  examples: [CC-261129-0042]
+                contact:
+                  type: string
+                  description: Email address or Bangladeshi mobile number.
+      responses:
+        '200':
+          description: Matching order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: ORDER_NOT_FOUND when the number/contact pair does not match.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'

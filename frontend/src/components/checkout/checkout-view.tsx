@@ -500,6 +500,9 @@ export function CheckoutView() {
             <p className="mx-auto mt-5 max-w-lg rounded-xl bg-forest/5 px-4 py-3 text-[11.5px] leading-5 text-forest/75">
               {t("successContact")}
             </p>
+            <p className="mx-auto mt-2 max-w-lg text-[10.5px] leading-5 text-muted-foreground">
+              {t("trackOrderNote")}
+            </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {status === "authenticated" ? (
@@ -511,6 +514,13 @@ export function CheckoutView() {
                   <ArrowRight className="size-4" />
                 </Link>
               ) : null}
+              <Link
+                href={`/track-order?order=${encodeURIComponent(order.order_number)}`}
+                className="inline-flex h-11 items-center gap-1.5 rounded-full border border-forest/20 px-6 text-sm font-semibold text-forest transition-colors hover:bg-forest/5"
+              >
+                {t("trackOrder")}
+                <ArrowRight className="size-4" />
+              </Link>
               <Link
                 href="/shop"
                 className={cn(
@@ -642,6 +652,13 @@ export function CheckoutView() {
                       {t("signInCta")}
                     </Link>
                   </div>
+                ) : null}
+
+                {status === "guest" ? (
+                  <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-5 text-forest/65">
+                    <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-forest" />
+                    {t("guestNote")}
+                  </p>
                 ) : null}
 
                 {status === "authenticated" && addressLoading ? (
