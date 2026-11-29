@@ -1,12 +1,12 @@
-import { Sparkles } from "lucide-react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Temporary brand mark. The final logo art will replace the sparkle glyph,
- * so keep the surrounding wordmark and spacing intact.
+ * Brand mark uses the supplied artwork. The wordmark stays alongside it so
+ * the name remains readable at small sizes.
  */
 export function BrandMark({
   inverted = false,
@@ -19,13 +19,19 @@ export function BrandMark({
     <span
       aria-hidden="true"
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center rounded-[0.9rem]",
-        inverted ? "bg-cream text-forest" : "bg-forest text-cream",
+        "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cream p-0.5 ring-1 sm:size-12",
+        inverted ? "ring-cream/25" : "ring-forest/10",
         className,
       )}
     >
-      <Sparkles className="size-[18px]" strokeWidth={1.7} />
-      <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-gold" />
+      <Image
+        src="/logo-mark.png"
+        alt=""
+        width={256}
+        height={256}
+        loading="eager"
+        className="size-full object-contain"
+      />
     </span>
   );
 }
