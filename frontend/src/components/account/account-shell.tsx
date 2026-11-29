@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowRight,
   LayoutDashboard,
+  LifeBuoy,
   Loader2,
   LogOut,
   MapPin,
@@ -15,6 +17,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageTitle } from "@/components/page-title";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { logout, useAuth } from "@/lib/auth-store";
 import type { Locale } from "@/lib/catalog";
@@ -56,7 +59,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const initial = user.full_name.trim().charAt(0) || "C";
+  const initial = user.full_name.trim().charAt(0) || "P";
   const visibleNavItems = staffRoles.includes(user.role)
     ? [
         ...navItems,
@@ -80,29 +83,21 @@ export function AccountShell({ children }: { children: ReactNode }) {
   return (
     <div className={container}>
       <div className="py-8 sm:py-10">
-        <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-clay">
-          <span className="h-px w-5 bg-clay/60" />
-          {t("eyebrow")}
-        </p>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.3rem]">
-              {t("welcome", { name: user.full_name.split(" ")[0] })}
-            </h1>
-            <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-              {user.email ?? user.phone} ·{" "}
-              {t("accountSince", {
-                date: formatDate(user.created_at, locale),
-              })}
-            </p>
-          </div>
-          <Badge
-            variant="outline"
-            className="border-forest/15 bg-card text-[9px] uppercase tracking-[0.08em] text-forest/70"
-          >
-            {user.role.replaceAll("_", " ")}
-          </Badge>
-        </div>
+        <PageTitle
+          eyebrow={t("eyebrow")}
+          title={t("welcome", { name: user.full_name.split(" ")[0] })}
+          description={`${user.email ?? user.phone} · ${t("accountSince", {
+            date: formatDate(user.created_at, locale),
+          })}`}
+          action={
+            <Badge
+              variant="outline"
+              className="border-forest/15 bg-card text-[9px] uppercase tracking-[0.08em] text-forest/70"
+            >
+              {user.role.replaceAll("_", " ")}
+            </Badge>
+          }
+        />
 
         <div className="mt-7 grid gap-5 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start lg:gap-7">
           <aside className="space-y-3 lg:sticky lg:top-28">
@@ -164,12 +159,26 @@ export function AccountShell({ children }: { children: ReactNode }) {
               {t("logout")}
             </Button>
 
-            <Link
-              href="/contact"
-              className="hidden items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[10px] font-semibold text-forest/60 transition-colors hover:text-forest lg:flex"
-            >
-              Need help? Contact support
-            </Link>
+            {pathname !== "/account" ? (
+              <Card className="hidden border-border/70 py-0 shadow-xs lg:block">
+                <CardContent className="p-4">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-forest-deep">
+                    <LifeBuoy className="size-3.5 text-clay" strokeWidth={1.9} />
+                    {t("supportTitle")}
+                  </p>
+                  <p className="mt-1 text-[10.5px] leading-4 text-muted-foreground">
+                    {t("supportText")}
+                  </p>
+                  <Link
+                    href="/contact"
+                    className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-semibold text-forest transition-colors hover:text-forest-deep"
+                  >
+                    {t("supportCta")}
+                    <ArrowRight className="size-3" />
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : null}
           </aside>
 
           <div className="min-w-0">{children}</div>

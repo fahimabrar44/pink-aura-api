@@ -26,7 +26,7 @@ export function AuthShell({
             <div className="pointer-events-none absolute -right-20 -top-20 -z-10 size-56 rounded-full bg-forest/80 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 -left-16 -z-10 size-56 rounded-full bg-gold/10 blur-3xl" />
 
-            <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-gold">
+            <p className="ds-eyebrow-light flex items-center gap-2">
               <Sparkles className="size-3.5" />
               Pink Aura Wellness
             </p>
@@ -67,15 +67,14 @@ export function AuthShell({
             </div>
           </div>
 
-
           <div className="p-5 sm:p-8">
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-clay">
+            <p className="ds-eyebrow">
               {t("login")} / {t("register")}
             </p>
             <h1 className="mt-2 font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep">
               {title}
             </h1>
-            <p className="mt-1.5 text-[12.5px] leading-5 text-muted-foreground">
+            <p className="ds-page-copy mt-1.5 text-[12.5px] leading-5">
               {subtitle}
             </p>
             <div className="mt-6">{children}</div>

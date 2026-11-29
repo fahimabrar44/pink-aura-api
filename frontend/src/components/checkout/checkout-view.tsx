@@ -19,6 +19,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductMedia } from "@/components/product-media";
+import { PageTitle } from "@/components/page-title";
+import { EmptyState } from "@/components/empty-state";
 import { useCart } from "@/components/cart/cart-store";
 import { Link } from "@/i18n/navigation";
 import {
@@ -407,31 +409,30 @@ export function CheckoutView() {
   if (cart.hydrated && cart.lines.length === 0 && step !== "success") {
     return (
       <div className={cn(container, "py-14 sm:py-20")}>
-        <div className="mx-auto max-w-2xl rounded-[2rem] border border-dashed border-forest/20 bg-card/60 px-6 py-14 text-center sm:py-20">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-forest/8 text-forest">
-            <Wallet className="size-7" strokeWidth={1.6} />
-          </span>
-          <h1 className="mt-5 font-display text-2xl font-semibold text-forest-deep">
-            {t("emptyTitle")}
-          </h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            {t("emptyDescription")}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <Link
-              href="/shop"
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-6 text-sm font-semibold text-cream transition-colors hover:bg-forest-deep"
-            >
-              {t("backToShop")}
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/cart"
-              className="inline-flex h-11 items-center rounded-full border border-forest/20 px-6 text-sm font-semibold text-forest transition-colors hover:bg-forest/5"
-            >
-              {t("backToCart")}
-            </Link>
-          </div>
+        <div className="mx-auto max-w-2xl">
+          <EmptyState
+            icon={Wallet}
+            headingLevel="h1"
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link
+                  href="/shop"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-6 text-sm font-semibold text-cream transition-colors hover:bg-forest-deep"
+                >
+                  {t("backToShop")}
+                  <ArrowRight className="size-4" />
+                </Link>
+                <Link
+                  href="/cart"
+                  className="inline-flex h-11 items-center rounded-full border border-forest/20 px-6 text-sm font-semibold text-forest transition-colors hover:bg-forest/5"
+                >
+                  {t("backToCart")}
+                </Link>
+              </div>
+            }
+          />
         </div>
       </div>
     );
@@ -557,17 +558,12 @@ export function CheckoutView() {
 
   return (
     <div className={cn(container, "py-10 sm:py-14")}>
-      <div className="max-w-2xl">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-clay">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-4xl">
-          {step === "review" ? t("reviewTitle") : t("title")}
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-          {step === "review" ? t("reviewDescription") : t("description")}
-        </p>
-      </div>
+      <PageTitle
+        eyebrow={t("eyebrow")}
+        title={step === "review" ? t("reviewTitle") : t("title")}
+        description={step === "review" ? t("reviewDescription") : t("description")}
+        className="max-w-2xl"
+      />
 
       <ol className="mt-6 grid max-w-2xl grid-cols-3 gap-2">
         {[

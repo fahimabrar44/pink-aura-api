@@ -16,14 +16,16 @@ import {
   apiRequest,
   type OrderDetail,
 } from "@/lib/api";
+import { PageTitle } from "@/components/page-title";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import type { Locale } from "@/lib/catalog";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { orderStatusKey, orderStatusTone } from "@/lib/order-status";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-const inputClass =
-  "h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10";
+const inputClass = "ds-input";
 
 function addressField(address: Record<string, unknown>, key: string) {
   const value = address[key];
@@ -102,27 +104,23 @@ export function TrackOrderView({ initialOrder = "" }: { initialOrder?: string })
   return (
     <div className={cn(container, "py-10 sm:py-14")}>
       <div className="mx-auto max-w-2xl">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-clay">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold leading-tight text-forest-deep sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-          {t("description")}
-        </p>
+        <PageTitle
+          eyebrow={t("eyebrow")}
+          title={t("title")}
+          description={t("description")}
+        />
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-6 rounded-[1.8rem] border border-border/70 bg-card p-4 shadow-sm sm:p-6"
+          className="ds-panel mt-6 p-4 sm:p-6"
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-[10.5px] font-semibold text-forest-deep">
                 {t("orderNumber")}
               </span>
-              <input
+              <Input
                 value={orderNumber}
                 onChange={(event) => {
                   setOrderNumber(event.target.value.toUpperCase());
@@ -138,7 +136,7 @@ export function TrackOrderView({ initialOrder = "" }: { initialOrder?: string })
               <span className="mb-1 block text-[10.5px] font-semibold text-forest-deep">
                 {t("contact")}
               </span>
-              <input
+              <Input
                 value={contact}
                 onChange={(event) => {
                   setContact(event.target.value);
@@ -161,10 +159,10 @@ export function TrackOrderView({ initialOrder = "" }: { initialOrder?: string })
             ) : null}
           </div>
 
-          <button
+          <Button
             type="submit"
             disabled={busy}
-            className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-forest text-sm font-semibold text-cream transition-colors hover:bg-forest-deep disabled:opacity-60 sm:w-auto sm:px-7"
+            className="mt-3 h-11 w-full rounded-full bg-forest px-7 text-sm font-semibold text-cream hover:bg-forest-deep sm:w-auto"
           >
             {busy ? (
               <Loader2 className="size-4 animate-spin" />
@@ -172,7 +170,7 @@ export function TrackOrderView({ initialOrder = "" }: { initialOrder?: string })
               <Search className="size-4" />
             )}
             {busy ? t("tracking") : t("track")}
-          </button>
+          </Button>
         </form>
 
         {!order && !busy ? (

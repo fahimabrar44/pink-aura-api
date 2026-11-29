@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SiteOffers } from "@/components/site-offers";
+import { SupportWidget } from "@/components/support-widget";
 import { getStoreCategories } from "@/lib/catalog-api";
 import type { Locale } from "@/lib/catalog";
 import { getSiteContent } from "@/lib/site";
@@ -31,6 +32,7 @@ export default async function StorefrontLayout({
         {children}
       </main>
       <SiteFooter categories={categories} />
+      <SupportWidget />
     </>
   );
 }

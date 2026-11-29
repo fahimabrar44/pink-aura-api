@@ -145,6 +145,7 @@ html[lang="bn"] {
     @apply bg-background text-foreground;
     font-feature-settings: "ss01" 1, "cv11" 1;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
   html {
     @apply font-sans;
@@ -152,6 +153,19 @@ html[lang="bn"] {
   ::selection {
     background-color: var(--color-gold);
     color: var(--color-forest-deep);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -166,4 +180,56 @@ html[lang="bn"] {
   @media (width >= 64rem) {
     padding-inline: 2rem;
   }
+}
+
+@utility ds-eyebrow {
+  @apply text-[9px] font-bold uppercase tracking-[0.2em] text-clay sm:text-[10px];
+}
+
+@utility ds-page-title {
+  @apply font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.4rem] lg:text-[2.65rem];
+}
+
+@utility ds-section-title {
+  @apply font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.15rem] lg:text-[2.4rem];
+}
+
+@utility ds-page-copy {
+  @apply max-w-xl text-[13px] leading-6 text-muted-foreground sm:text-sm;
+}
+
+@utility ds-card {
+  @apply rounded-[1.25rem] border border-border/70 bg-card shadow-xs;
+}
+
+@utility ds-panel {
+  @apply rounded-[1.5rem] border border-border/70 bg-card shadow-xs;
+}
+
+@utility ds-pill {
+  @apply rounded-full border px-3.5 py-1.5 text-[11px] font-semibold transition-colors;
+}
+
+@utility ds-pill-active {
+  @apply border-forest bg-forest text-cream;
+}
+
+@utility ds-pill-idle {
+  @apply border-border/80 bg-card/70 text-forest/70 hover:border-forest/30 hover:text-forest;
+}
+
+@utility ds-icon-tile {
+  @apply flex size-10 shrink-0 items-center justify-center rounded-full bg-forest/8 text-forest ring-1 ring-forest/10;
+}
+
+@utility ds-stat-card {
+  @apply rounded-[1.15rem] border border-border/70 bg-card p-4 shadow-xs;
+}
+
+@utility ds-input {
+  @apply h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-[13px] text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10;
+}
+
+@utility ds-eyebrow-light {
+  @apply text-[9px] font-bold uppercase tracking-[0.2em] text-gold sm:text-[10px];
 }

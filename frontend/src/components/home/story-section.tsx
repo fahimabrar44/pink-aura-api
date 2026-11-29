@@ -106,14 +106,14 @@ export function StorySection({
         </div>
 
         <div className="order-1 md:order-2">
-          <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-clay sm:text-[10px]">
+          <p className="ds-eyebrow flex items-center gap-2">
             <span className="h-px w-5 bg-clay/60" />
             {copy(content?.eyebrow, t("eyebrow"))}
           </p>
-          <h2 className="mt-2.5 max-w-lg font-display text-[1.8rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.15rem] lg:text-[2.5rem]">
+          <h2 className="ds-section-title mt-2.5 max-w-lg">
             {copy(content?.title, t("title"))}
           </h2>
-          <p className="mt-3 max-w-xl text-[13px] leading-6 text-muted-foreground sm:text-sm sm:leading-7">
+          <p className="ds-page-copy mt-3 max-w-xl">
             {copy(content?.description, t("description"))}
           </p>
 

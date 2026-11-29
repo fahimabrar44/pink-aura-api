@@ -13,6 +13,8 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ProductMedia } from "@/components/product-media";
 import { QuantityStepper } from "@/components/quantity-stepper";
+import { PageTitle } from "@/components/page-title";
+import { EmptyState } from "@/components/empty-state";
 import { Link } from "@/i18n/navigation";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
@@ -83,41 +85,34 @@ export function CartView() {
 
   return (
     <div className={cn(container, "py-10 sm:py-14")}>
-      <div className="max-w-2xl">
-        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-clay">
-          {t("itemCount", { count })}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          {t("subtitle")}
-        </p>
-      </div>
+      <PageTitle
+        eyebrow={t("itemCount", { count })}
+        title={t("title")}
+        description={t("subtitle")}
+        className="max-w-2xl"
+      />
 
       {!hydrated ? <CartSkeleton /> : null}
 
       {hydrated && detailedLines.length === 0 ? (
-        <div className="mt-10 rounded-[2rem] border border-dashed border-forest/20 bg-card/60 px-6 py-14 text-center sm:py-20">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-forest/8 text-forest">
-            <ShoppingBag className="size-7" strokeWidth={1.6} />
-          </span>
-          <h2 className="mt-5 font-display text-2xl font-semibold text-forest-deep">
-            {t("emptyTitle")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            {t("emptyDescription")}
-          </p>
-          <Link
-            href="/shop"
-            className={buttonVariants({
-              className:
-                "mt-6 h-11 rounded-full bg-forest px-6 text-sm font-semibold text-cream hover:bg-forest-deep",
-            })}
-          >
-            {t("continueShopping")}
-            <ArrowRight className="size-4" />
-          </Link>
+        <div className="mt-10">
+          <EmptyState
+            icon={ShoppingBag}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Link
+                href="/shop"
+                className={buttonVariants({
+                  className:
+                    "h-11 rounded-full bg-forest px-6 text-sm font-semibold text-cream hover:bg-forest-deep",
+                })}
+              >
+                {t("continueShopping")}
+                <ArrowRight className="size-4" />
+              </Link>
+            }
+          />
         </div>
       ) : null}
 

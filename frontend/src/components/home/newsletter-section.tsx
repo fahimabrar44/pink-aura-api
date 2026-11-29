@@ -23,8 +23,11 @@ export function NewsletterSection({
         <div className="relative isolate overflow-hidden rounded-[2rem] bg-forest-deep px-5 py-9 sm:rounded-[2.5rem] sm:px-9 sm:py-12 lg:px-14 lg:py-14">
           <div className="pointer-events-none absolute -right-20 -top-24 -z-10 size-72 rounded-full bg-forest/70 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-16 -z-10 size-64 rounded-full bg-gold/10 blur-3xl" />
-          <div className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 font-display text-[10rem] leading-none text-cream/[0.035] lg:block">
-            CC
+          <div
+            aria-hidden
+            className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 select-none font-display text-[10rem] leading-none text-cream/[0.035] lg:block"
+          >
+            PA
           </div>
 
           <div className="relative grid gap-7 md:grid-cols-[1.02fr_0.98fr] md:items-center md:gap-10">

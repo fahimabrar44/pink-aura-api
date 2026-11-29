@@ -1,7 +1,6 @@
 import {
   Banknote,
   Check,
-  ChevronRight,
   RotateCcw,
   ShieldCheck,
   Star,
@@ -13,6 +12,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ProductCard } from "@/components/product-card";
 import { ProductPurchase } from "@/components/product-purchase";
 import { ProductMedia } from "@/components/product-media";
@@ -115,33 +115,21 @@ async function ProductContent({ params }: ProductPageProps) {
   return (
     <div className={container}>
       <div className="py-8 sm:py-12">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted-foreground"
-        >
-          <Link href="/" className="transition-colors hover:text-forest">
-            {t("breadcrumbHome")}
-          </Link>
-          <ChevronRight className="size-3 text-muted-foreground/50" />
-          <Link href="/shop" className="transition-colors hover:text-forest">
-            {t("breadcrumbShop")}
-          </Link>
-          {category ? (
-            <>
-              <ChevronRight className="size-3 text-muted-foreground/50" />
-              <Link
-                href={`/categories/${product.category}`}
-                className="transition-colors hover:text-forest"
-              >
-                {categoryName}
-              </Link>
-            </>
-          ) : null}
-          <ChevronRight className="size-3 text-muted-foreground/50" />
-          <span className="max-w-[16rem] truncate text-forest">
-            {product.name[locale]}
-          </span>
-        </nav>
+        <Breadcrumbs
+          items={[
+            { label: t("breadcrumbHome"), href: "/" },
+            { label: t("breadcrumbShop"), href: "/shop" },
+            ...(category
+              ? [
+                  {
+                    label: categoryName,
+                    href: `/categories/${product.category}`,
+                  },
+                ]
+              : []),
+            { label: product.name[locale] },
+          ]}
+        />
 
         <div className="mt-6 grid gap-8 md:grid-cols-[1.02fr_0.98fr] md:items-start md:gap-10 lg:gap-14">
           <div className="md:sticky md:top-28">

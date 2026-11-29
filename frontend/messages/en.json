@@ -564,9 +564,20 @@
     "tip2": "Use the same phone or email as checkout.",
     "tip3": "Guest orders can be tracked without signing in."
   },
+  "Support": {
+    "label": "WhatsApp support",
+    "message": "Hi Pink Aura Wellness! I need help choosing a product or tracking my order."
+  },
   "NotFound": {
     "title": "Page not found",
-    "description": "This link may be old or incorrect. Start again from the shop.",
-    "cta": "Back to shop"
+    "description": "This link may be old or incorrect. Search for a product or start again from the shop.",
+    "cta": "Back to shop",
+    "searchLabel": "Search the site",
+    "searchPlaceholder": "Search products...",
+    "searchCta": "Search",
+    "home": "Home",
+    "trackOrder": "Track order",
+    "categories": "Categories",
+    "contact": "Contact"
   }
 }

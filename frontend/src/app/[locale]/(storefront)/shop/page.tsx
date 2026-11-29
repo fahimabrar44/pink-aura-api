@@ -1,9 +1,10 @@
-import { ArrowRight, ChevronRight, PackageSearch, Search } from "lucide-react";
+import { ArrowRight, PackageSearch, Search } from "lucide-react";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { PageHero } from "@/components/page-hero";
+import { EmptyState } from "@/components/empty-state";
 import { ProductCard } from "@/components/product-card";
 import { Link } from "@/i18n/navigation";
 import { getStoreCategories, getStoreProducts } from "@/lib/catalog-api";
@@ -25,36 +26,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function ShopHero() {
-  const t = useTranslations("Shop");
-  const navT = useTranslations("Nav");
+async function ShopHero() {
+  const t = await getTranslations("Shop");
+  const navT = await getTranslations("Nav");
 
   return (
-    <section className="border-b border-border/60 bg-cream/40">
-      <div className={cn(container, "py-8 sm:py-11")}>
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"
-        >
-          <Link href="/" className="transition-colors hover:text-forest">
-            {navT("home")}
-          </Link>
-          <ChevronRight className="size-3 text-muted-foreground/50" />
-          <span className="text-forest">{navT("shop")}</span>
-        </nav>
-
-        <p className="mt-5 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-clay sm:text-[10px]">
-          <span className="h-px w-5 bg-clay/60" />
-          {t("eyebrow")}
-        </p>
-        <h1 className="mt-2.5 max-w-2xl font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.4rem] lg:text-[2.65rem]">
-          {t("title")}
-        </h1>
-        <p className="mt-2.5 max-w-xl text-[13px] leading-6 text-muted-foreground sm:text-sm">
-          {t("subtitle")}
-        </p>
-      </div>
-    </section>
+    <PageHero
+      eyebrow={t("eyebrow")}
+      title={t("title")}
+      description={t("subtitle")}
+      crumbs={[
+        { label: navT("home"), href: "/" },
+        { label: navT("shop") },
+      ]}
+    />
   );
 }
 
@@ -174,23 +159,21 @@ async function ShopContent({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-12 rounded-[2rem] border border-dashed border-forest/20 bg-card/60 px-6 py-16 text-center">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-forest/8 text-forest">
-            <PackageSearch className="size-6" strokeWidth={1.6} />
-          </span>
-          <h2 className="mt-4 font-display text-2xl font-semibold text-forest-deep">
-            {t("emptyTitle")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            {t("emptyDescription")}
-          </p>
-          <Link
-            href="/shop"
-            className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-forest px-5 text-xs font-semibold text-cream transition-colors hover:bg-forest-deep"
-          >
-            {t("clearFilters")}
-            <ArrowRight className="size-3.5" />
-          </Link>
+        <div className="mt-12">
+          <EmptyState
+            icon={PackageSearch}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Link
+                href="/shop"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-forest px-5 text-xs font-semibold text-cream transition-colors hover:bg-forest-deep"
+              >
+                {t("clearFilters")}
+                <ArrowRight className="size-3.5" />
+              </Link>
+            }
+          />
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-3 gap-y-6 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
