@@ -295,6 +295,7 @@ export type AdminCustomer = {
   email: string | null;
   phone: string | null;
   status: string;
+  role: string;
   created_at: string;
   order_count: number;
   total_spent: number;

@@ -2,7 +2,9 @@
 
 import {
   ArrowLeft,
+  Bell,
   Boxes,
+  ChevronDown,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -27,12 +29,19 @@ import { AdminOrders } from "@/components/admin/admin-orders";
 import { AdminOverview } from "@/components/admin/admin-overview";
 import { AdminProducts } from "@/components/admin/admin-products";
 import { AdminReviews } from "@/components/admin/admin-reviews";
-import type { AdminSectionId } from "@/components/admin/admin-ui";
+import { useAdminData, type AdminSectionId } from "@/components/admin/admin-ui";
 import { LoginForm } from "@/components/auth/login-form";
 import { BrandMark } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -40,8 +49,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Link } from "@/i18n/navigation";
-import type { ApiUser } from "@/lib/api";
+import { Link, useRouter } from "@/i18n/navigation";
+import type { AdminDashboard, ApiUser } from "@/lib/api";
 import { logout, useAuth } from "@/lib/auth-store";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -92,7 +101,7 @@ const sections: Array<{
   {
     id: "customers",
     label: "Customers",
-    description: "Review customer accounts and order history.",
+    description: "Review customer and staff accounts, roles and order history.",
     icon: Users,
   },
   {
@@ -227,11 +236,54 @@ export function AdminPanel() {
 }
 
 function AdminWorkspace({ user }: { user: ApiUser }) {
+  const router = useRouter();
   const [section, setSection] = useState<AdminSectionId>("overview");
   const [loggingOut, setLoggingOut] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const dashboard = useAdminData<{ dashboard: AdminDashboard }>(
+    "/admin/dashboard",
+  );
   const activeSection = sections.find((item) => item.id === section) ?? sections[0];
   const initial = user.full_name.trim().charAt(0) || "A";
+  const stats = dashboard.data?.dashboard;
+
+  const notifications: Array<{
+    id: string;
+    title: string;
+    description: string;
+    section: AdminSectionId;
+    tone: string;
+  }> = [];
+
+  if (stats) {
+    if (stats.pending_orders > 0) {
+      notifications.push({
+        id: "pending-orders",
+        title: `${stats.pending_orders} pending order${stats.pending_orders === 1 ? "" : "s"}`,
+        description: "Wait for confirmation",
+        section: "orders",
+        tone: "bg-clay",
+      });
+    }
+    if (stats.pending_reviews > 0) {
+      notifications.push({
+        id: "pending-reviews",
+        title: `${stats.pending_reviews} review${stats.pending_reviews === 1 ? "" : "s"} to moderate`,
+        description: "Approve, hide or reply",
+        section: "reviews",
+        tone: "bg-gold",
+      });
+    }
+    if (stats.low_stock_variants > 0) {
+      notifications.push({
+        id: "low-stock",
+        title: `${stats.low_stock_variants} low-stock variant${stats.low_stock_variants === 1 ? "" : "s"}`,
+        description: "Restock before dispatch",
+        section: "inventory",
+        tone: "bg-forest",
+      });
+    }
+  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -350,41 +402,167 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
   );
 
   return (
-    <div className={cn(container, "py-6 sm:py-8")}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className={cn(container, "py-3 sm:py-5")}>
+      <div className="sticky top-0 z-40 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-2xl lg:border lg:bg-card lg:px-4 lg:shadow-xs">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            onClick={() => setNavOpen(true)}
+            aria-label="Open admin navigation"
+            className="shrink-0 rounded-full lg:hidden"
+          >
+            <Menu className="size-3.5" />
+          </Button>
+          <div className="min-w-0">
+            <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-clay">
+              Pink Aura Wellness admin
+            </p>
+            <h1 className="truncate font-display text-[16px] font-semibold leading-tight text-forest-deep">
+              {activeSection.label}
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Notifications"
+              className="relative flex size-9 items-center justify-center rounded-full border border-border/70 bg-card text-forest shadow-xs outline-none transition-colors hover:border-forest/30 hover:bg-forest/5"
+            >
+              <Bell className="size-4" strokeWidth={1.8} />
+              {notifications.length > 0 ? (
+                <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-clay px-1 text-[8px] font-bold leading-4 text-cream">
+                  {notifications.length}
+                </span>
+              ) : null}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[19rem] max-w-[calc(100vw-2rem)] p-1.5">
+              <div className="flex items-center justify-between px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                <span>Notifications</span>
+                <Badge variant="outline" className="h-5 border-forest/15 px-2 text-[8px] text-forest/70">
+                  {notifications.length}
+                </Badge>
+              </div>
+              <DropdownMenuSeparator />
+              {dashboard.loading && notifications.length === 0 ? (
+                <div className="px-2 py-4 text-center text-[11px] text-muted-foreground">
+                  Checking notifications...
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="px-2 py-5 text-center">
+                  <p className="text-[11.5px] font-semibold text-forest-deep">All caught up</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    No pending orders, reviews or low-stock items.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((notification) => (
+                  <DropdownMenuItem
+                    key={notification.id}
+                    onClick={() => goToSection(notification.section)}
+                    className="items-start gap-2 px-2 py-2"
+                  >
+                    <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", notification.tone)} />
+                    <span className="min-w-0">
+                      <span className="block text-[11.5px] font-semibold text-forest-deep">
+                        {notification.title}
+                      </span>
+                      <span className="block text-[10px] text-muted-foreground">
+                        {notification.description}
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                ))
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Open profile menu"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-border/70 bg-card pl-1 pr-2 text-forest shadow-xs outline-none transition-colors hover:border-forest/30 hover:bg-forest/5"
+            >
+              <span className="flex size-7 items-center justify-center rounded-full bg-forest font-display text-[11px] font-semibold text-cream">
+                {initial}
+              </span>
+              <span className="hidden text-left sm:block">
+                <span className="block text-[10px] font-semibold leading-3 text-forest-deep">
+                  {user.full_name.split(" ")[0]}
+                </span>
+                <span className="mt-0.5 block text-[7.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  {roleLabels[user.role] ?? user.role}
+                </span>
+              </span>
+              <ChevronDown className="hidden size-3 text-muted-foreground sm:block" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <div className="flex items-center gap-3 p-2.5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-forest font-display text-sm font-semibold text-cream">
+                  {initial}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-semibold text-forest-deep">
+                    {user.full_name}
+                  </p>
+                  <p className="truncate text-[9.5px] text-muted-foreground">
+                    {user.email ?? user.phone}
+                  </p>
+                  <Badge
+                    variant="outline"
+                    className="mt-1 border-forest/15 px-1.5 py-0 text-[7.5px] uppercase tracking-[0.08em] text-forest/70"
+                  >
+                    {roleLabels[user.role] ?? user.role}
+                  </Badge>
+                </div>
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => router.push("/account")}>
+                My account
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/")}>
+                View store
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
+              >
+                <LogOut className="size-3.5" />
+                {loggingOut ? "Signing out..." : "Sign out"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-clay">
             <span className="h-px w-5 bg-clay/60" />
             Pink Aura Wellness admin
           </p>
-          <h1 className="mt-1.5 font-display text-[1.8rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.15rem]">
+          <h2 className="mt-1 font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[1.9rem]">
             Store control room
-          </h1>
+          </h2>
           <p className="mt-1 text-[11.5px] text-muted-foreground">
             {user.full_name} · {user.email ?? user.phone} ·{" "}
             {roleLabels[user.role] ?? user.role}
           </p>
         </div>
-        <div className="hidden items-center gap-2 lg:flex">
-          <Badge variant="outline" className="border-forest/15 bg-card text-[9px] uppercase tracking-[0.08em] text-forest/70">
-            <ShieldCheck className="size-3 text-forest" />
-            Staff access
-          </Badge>
-          <Link
-            href="/"
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "h-9 rounded-full px-3.5",
-            })}
-          >
-            View store
-          </Link>
-        </div>
+        <Badge
+          variant="outline"
+          className="hidden border-forest/15 bg-card text-[9px] uppercase tracking-[0.08em] text-forest/70 sm:inline-flex"
+        >
+          <ShieldCheck className="size-3 text-forest" />
+          Staff access
+        </Badge>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start lg:gap-6">
-        <aside className="sticky top-24 hidden h-[calc(100vh-7.5rem)] overflow-hidden rounded-[1.5rem] border border-border/70 shadow-xs lg:block">
+        <aside className="sticky top-20 hidden h-[calc(100vh-6rem)] overflow-hidden rounded-[1.5rem] border border-border/70 shadow-xs lg:block">
           {sidebarContent}
         </aside>
 
@@ -401,51 +579,28 @@ function AdminWorkspace({ user }: { user: ApiUser }) {
         </Sheet>
 
         <div className="min-w-0">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[8.5px] font-bold uppercase tracking-[0.18em] text-clay">
-                Admin / {activeSection.label}
-              </p>
-              <h2 className="mt-1 truncate font-display text-[1.55rem] font-semibold leading-tight text-forest-deep">
-                {activeSection.label}
-              </h2>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                {activeSection.description}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setNavOpen(true)}
-              className="h-9 rounded-full px-3.5 lg:hidden"
-            >
-              <Menu className="size-3.5" />
-              Menu
-            </Button>
-          </div>
-
-          <div className="mt-4">
-            {section === "overview" ? (
-              <AdminOverview onNavigate={goToSection} />
-            ) : section === "orders" ? (
-              <AdminOrders />
-            ) : section === "products" ? (
-              <AdminProducts />
-            ) : section === "categories" ? (
-              <AdminCategories />
-            ) : section === "inventory" ? (
-              <AdminInventory />
-            ) : section === "customers" ? (
-              <AdminCustomers />
-            ) : section === "reviews" ? (
-              <AdminReviews />
-            ) : section === "coupons" ? (
-              <AdminCoupons />
-            ) : (
-              <AdminContentManager />
-            )}
-          </div>
+          <p className="mb-3 text-[11px] text-muted-foreground">
+            {activeSection.description}
+          </p>
+          {section === "overview" ? (
+            <AdminOverview onNavigate={goToSection} />
+          ) : section === "orders" ? (
+            <AdminOrders />
+          ) : section === "products" ? (
+            <AdminProducts />
+          ) : section === "categories" ? (
+            <AdminCategories />
+          ) : section === "inventory" ? (
+            <AdminInventory />
+          ) : section === "customers" ? (
+            <AdminCustomers />
+          ) : section === "reviews" ? (
+            <AdminReviews />
+          ) : section === "coupons" ? (
+            <AdminCoupons />
+          ) : (
+            <AdminContentManager />
+          )}
         </div>
       </div>
     </div>

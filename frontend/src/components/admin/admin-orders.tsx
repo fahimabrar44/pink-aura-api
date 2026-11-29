@@ -13,6 +13,8 @@ import {
   StatusBadge,
   useAdminData,
 } from "@/components/admin/admin-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   ApiError,
   type AdminOrder,
@@ -487,6 +489,8 @@ export function AdminOrders() {
   const [actionError, setActionError] = useState("");
   const [detail, setDetail] = useState<AdminOrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [shippingDraft, setShippingDraft] = useState("");
+  const [savingShipping, setSavingShipping] = useState(false);
 
   const params = new URLSearchParams({ limit: "50" });
 
@@ -543,6 +547,7 @@ export function AdminOrders() {
         `/admin/orders/${id}`,
       );
       setDetail(response.order);
+      setShippingDraft(String(response.order.shipping_fee / 100));
     } catch (caught) {
       setActionError(
         caught instanceof ApiError
@@ -551,6 +556,63 @@ export function AdminOrders() {
       );
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function printOrderFromList(
+    order: AdminOrder,
+    mode: "invoice" | "label",
+  ) {
+    setActionError("");
+
+    try {
+      const response = await authorizedRequest<{ order: AdminOrderDetail }>(
+        `/admin/orders/${order.id}`,
+      );
+      printOrder(response.order, mode);
+    } catch (caught) {
+      setActionError(
+        caught instanceof ApiError
+          ? caught.message
+          : "Could not prepare this print out.",
+      );
+    }
+  }
+
+  async function saveShipping() {
+    if (!detail) {
+      return;
+    }
+
+    const amount = Number(shippingDraft);
+
+    if (!Number.isFinite(amount) || amount < 0) {
+      setActionError("Enter a valid delivery charge.");
+      return;
+    }
+
+    setSavingShipping(true);
+    setActionError("");
+
+    try {
+      const response = await authorizedRequest<{ order: AdminOrderDetail }>(
+        `/admin/orders/${detail.id}/shipping`,
+        {
+          method: "PATCH",
+          body: { shipping_fee: Math.round(amount * 100) },
+        },
+      );
+      setDetail(response.order);
+      setShippingDraft(String(response.order.shipping_fee / 100));
+      await reload();
+    } catch (caught) {
+      setActionError(
+        caught instanceof ApiError
+          ? caught.message
+          : "Could not update the delivery charge.",
+      );
+    } finally {
+      setSavingShipping(false);
     }
   }
 
@@ -648,6 +710,22 @@ export function AdminOrders() {
                       <Loader2 className="size-3.5 animate-spin text-forest" />
                     ) : (
                       <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void printOrderFromList(order, "invoice")}
+                          className="inline-flex items-center gap-1 rounded-full border border-forest/15 bg-card px-2 py-1 text-[9px] font-semibold text-forest transition-colors hover:bg-forest/5"
+                        >
+                          <Printer className="size-2.5" />
+                          Invoice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void printOrderFromList(order, "label")}
+                          className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/10 px-2 py-1 text-[9px] font-semibold text-forest-deep transition-colors hover:bg-gold/20"
+                        >
+                          <Printer className="size-2.5" />
+                          Label
+                        </button>
                         <button
                           type="button"
                           onClick={() => void showDetail(order.id)}
@@ -802,6 +880,29 @@ export function AdminOrders() {
                   <div className="flex justify-between gap-4">
                     <span className="text-muted-foreground">Delivery</span>
                     <Money paisa={detail.shipping_fee} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-sand/40 px-2 py-1.5">
+                    <label htmlFor="order-shipping" className="text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                      Delivery ₹
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        id="order-shipping"
+                        value={shippingDraft}
+                        onChange={(event) => setShippingDraft(event.target.value)}
+                        inputMode="decimal"
+                        className="h-7 w-20 rounded-lg bg-background px-2 text-right text-[10.5px]"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void saveShipping()}
+                        disabled={savingShipping}
+                        className="h-7 rounded-full px-2.5 text-[9px]"
+                      >
+                        {savingShipping ? "..." : "Update"}
+                      </Button>
+                    </div>
                   </div>
                   {detail.discount ? (
                     <div className="flex justify-between gap-4 text-clay">

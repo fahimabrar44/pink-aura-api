@@ -1,6 +1,7 @@
 #include "admin.h"
 
 #include "admin_extra.h"
+#include "admin_util.h"
 #include "api_util.h"
 #include "app.h"
 #include "auth.h"
@@ -615,6 +616,135 @@ static int handle_order_status(
     return send_json_with_key(conn, 200, "order", order);
 }
 
+static int handle_order_shipping(
+    struct mg_connection *conn,
+    cc_db *db,
+    const cc_auth_context *context,
+    const char *order_id
+)
+{
+    if (!cc_validate_uuid(order_id)) {
+        return cc_http_send_error(conn, 404, "ORDER_NOT_FOUND", "The order was not found.");
+    }
+
+    json_object *body = NULL;
+    const int body_status = cc_api_read_json(conn, &body);
+
+    if (body_status != 0) {
+        return body_status;
+    }
+
+    long long shipping_fee = 0;
+    int present = 0;
+
+    if (cc_admin_json_int64(
+            body,
+            "shipping_fee",
+            0,
+            1000000000000LL,
+            &shipping_fee,
+            &present
+        )
+            != 0
+        || !present) {
+        json_object_put(body);
+        return send_validation_error(conn, "shipping_fee is required in paisa.");
+    }
+
+    json_object_put(body);
+
+    if (transaction_begin(db) != 0) {
+        return send_db_unavailable(conn);
+    }
+
+    const char *params[1] = { order_id };
+    PGresult *order_result = cc_db_exec(
+        db,
+        "SELECT status, subtotal, discount FROM orders "
+        "WHERE id = $1::uuid FOR UPDATE",
+        1,
+        params
+    );
+
+    if (order_result == NULL || !cc_db_result_ok(order_result)) {
+        if (order_result != NULL) {
+            const int sent = cc_api_send_db_error(conn, "admin order shipping", order_result, db);
+            PQclear(order_result);
+            transaction_rollback(db);
+            return sent;
+        }
+        transaction_rollback(db);
+        return send_db_unavailable(conn);
+    }
+
+    if (PQntuples(order_result) != 1) {
+        PQclear(order_result);
+        transaction_rollback(db);
+        return cc_http_send_error(conn, 404, "ORDER_NOT_FOUND", "The order was not found.");
+    }
+
+    char status[32];
+    (void)cc_strlcpy(status, PQgetvalue(order_result, 0, 0), sizeof status);
+    PQclear(order_result);
+
+    if (strcmp(status, "cancelled") == 0
+        || strcmp(status, "returned") == 0
+        || strcmp(status, "refunded") == 0) {
+        transaction_rollback(db);
+        return cc_http_send_error(
+            conn,
+            409,
+            "ORDER_LOCKED",
+            "The delivery charge cannot be changed for this order."
+        );
+    }
+
+    char fee_text[32];
+    (void)snprintf(fee_text, sizeof fee_text, "%lld", shipping_fee);
+    const char *update_params[2] = { order_id, fee_text };
+    PGresult *update_result = cc_db_exec(
+        db,
+        "UPDATE orders SET shipping_fee = $2::bigint, "
+        "total = GREATEST(0, subtotal + $2::bigint - discount), "
+        "updated_at = now() WHERE id = $1::uuid",
+        2,
+        update_params
+    );
+
+    if (update_result == NULL || !cc_db_result_ok(update_result)) {
+        if (update_result != NULL) {
+            PQclear(update_result);
+        }
+        transaction_rollback(db);
+        return send_db_unavailable(conn);
+    }
+
+    PQclear(update_result);
+
+    if (transaction_commit(db) != 0) {
+        transaction_rollback(db);
+        return send_db_unavailable(conn);
+    }
+
+    cc_admin_audit(db, context->user_id, "order.shipping", "order", order_id, NULL, NULL);
+
+    int found = 0;
+    PGresult *error_result = NULL;
+    json_object *order = cc_commerce_order_json(db, order_id, &found, &error_result);
+
+    if (error_result != NULL) {
+        const int sent = cc_api_send_db_error(conn, "admin order shipping load", error_result, db);
+        PQclear(error_result);
+        return sent;
+    }
+
+    if (order == NULL || !found) {
+        return cc_http_send_error(conn, 500, "INTERNAL_ERROR", "Could not load the order.");
+    }
+
+    return send_json_with_key(conn, 200, "order", order);
+}
+
 static int handle_products_list(struct mg_connection *conn, cc_db *db)
 {
     int page = 1;
@@ -987,7 +1117,7 @@ static int handle_customers(struct mg_connection *conn, cc_db *db)
     PGresult *count_result = cc_db_exec(
         db,
         "SELECT count(*)::bigint FROM users u "
-        "WHERE u.role = 'customer' AND u.deleted_at IS NULL "
+        "WHERE u.deleted_at IS NULL "
         "AND ($1::text IS NULL OR u.full_name ILIKE $1 "
         "OR COALESCE(u.email::text, '') ILIKE $1 "
         "OR COALESCE(u.phone, '') ILIKE $1)",
@@ -1028,7 +1158,7 @@ static int handle_customers(struct mg_connection *conn, cc_db *db)
 
     PGresult *result = cc_db_exec(
         db,
-        "SELECT u.id::text, u.full_name, u.email::text, u.phone, u.status, "
+        "SELECT u.id::text, u.full_name, u.email::text, u.phone, u.status, u.role, "
         "to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), "
         "(SELECT count(*) FROM orders o WHERE o.user_id = u.id)::bigint, "
         "(SELECT COALESCE(SUM(o.total), 0) FROM orders o WHERE o.user_id = u.id "
@@ -1036,7 +1166,7 @@ static int handle_customers(struct mg_connection *conn, cc_db *db)
         "(SELECT to_char(max(o.placed_at) AT TIME ZONE 'UTC', "
         " 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM orders o "
         " WHERE o.user_id = u.id) "
-        "FROM users u WHERE u.role = 'customer' AND u.deleted_at IS NULL "
+        "FROM users u WHERE u.deleted_at IS NULL "
         "AND ($1::text IS NULL OR u.full_name ILIKE $1 "
         "OR COALESCE(u.email::text, '') ILIKE $1 "
         "OR COALESCE(u.phone, '') ILIKE $1) "
@@ -1074,10 +1204,11 @@ static int handle_customers(struct mg_connection *conn, cc_db *db)
         cc_api_add_pg_string(customer, "email", result, row, 2);
         cc_api_add_pg_string(customer, "phone", result, row, 3);
         cc_api_add_pg_string(customer, "status", result, row, 4);
-        cc_api_add_pg_string(customer, "created_at", result, row, 5);
-        cc_api_add_pg_int64(customer, "order_count", result, row, 6);
-        cc_api_add_pg_int64(customer, "total_spent", result, row, 7);
-        cc_api_add_pg_string(customer, "last_order_at", result, row, 8);
+        cc_api_add_pg_string(customer, "role", result, row, 5);
+        cc_api_add_pg_string(customer, "created_at", result, row, 6);
+        cc_api_add_pg_int64(customer, "order_count", result, row, 7);
+        cc_api_add_pg_int64(customer, "total_spent", result, row, 8);
+        cc_api_add_pg_string(customer, "last_order_at", result, row, 9);
         json_object_array_add(customers, customer);
     }
 
@@ -2145,8 +2276,10 @@ int cc_admin_handle(struct mg_connection *conn, void *cbdata)
     } else if (strncmp(suffix, "/orders/", 8) == 0) {
         const char *raw = suffix + 8;
         const char *slash = strchr(raw, '/');
+        const int is_status = slash != NULL && strcmp(slash, "/status") == 0;
+        const int is_shipping = slash != NULL && strcmp(slash, "/shipping") == 0;
 
-        if (slash == NULL || strcmp(slash, "/status") != 0 || slash == raw) {
+        if ((!is_status && !is_shipping) || slash == raw) {
             sent = cc_http_send_error(conn, 404, "ORDER_NOT_FOUND", "The order was not found.");
         } else {
             const size_t id_length = (size_t)(slash - raw);
@@ -2178,8 +2311,10 @@ int cc_admin_handle(struct mg_connection *conn, void *cbdata)
                         "PATCH",
                         "Use PATCH for this endpoint."
                     );
-                } else {
+                } else if (is_status) {
                     sent = handle_order_status(conn, &db, &context, decoded);
+                } else {
+                    sent = handle_order_shipping(conn, &db, &context, decoded);
                 }
             }
         }

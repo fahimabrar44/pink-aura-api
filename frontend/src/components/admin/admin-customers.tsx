@@ -180,8 +180,8 @@ export function AdminCustomers() {
       {error ? <AdminError message={error} onRetry={reload} /> : null}
 
       <AdminPanelCard
-        title="Customers"
-        description="Open a full customer profile, edit contact details and send an email."
+        title="Customers & staff"
+        description="Open a full profile, edit contact details, change a role and send an email."
       >
         {loading && customers.length === 0 ? (
           <AdminLoading label="Loading customers..." />
@@ -197,6 +197,7 @@ export function AdminCustomers() {
               "Orders",
               "Lifetime value",
               "Last order",
+              "Role",
               "Status",
               "Profile",
             ]}
@@ -228,6 +229,11 @@ export function AdminCustomers() {
                         year: "numeric",
                       })
                     : "No orders"}
+                </td>
+                <td className="px-3 py-2.5">
+                  <span className="rounded-full bg-forest/8 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-forest">
+                    {(customer.role ?? "customer").replaceAll("_", " ")}
+                  </span>
                 </td>
                 <td className="px-3 py-2.5">
                   <span className="rounded-full bg-forest/8 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-forest">
