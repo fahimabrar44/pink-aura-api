@@ -20,6 +20,7 @@ import {
   type PaginatedResponse,
 } from "@/lib/api";
 import { authorizedRequest } from "@/lib/auth-store";
+import { PRINT_LOGO_DATA_URL } from "@/lib/brand-assets";
 import { cn } from "@/lib/utils";
 
 const statuses = [
@@ -80,96 +81,402 @@ function addressOf(order: AdminOrderDetail, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+const BRAND = {
+  name: "Pink Aura Wellness",
+  tagline: "Wellness · Beauty · Care",
+  address: "22A, Sarat Bose Road, Ballygunge, Kolkata 700020",
+  phone: "+91 98300 12345",
+  email: "hello@pinkaurawellness.in",
+  website: "pinkaurawellness.in",
+} as const;
+
 function moneyText(value: number) {
-  return `₹${(value / 100).toFixed(2)}`;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+  }).format(value / 100);
+}
+
+function moneyWhole(value: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(value / 100);
+}
+
+function humanStatus(value: string) {
+  return value
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function formatDateTime(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
+function addressLines(order: AdminOrderDetail) {
+  const first = addressOf(order, "address_line");
+  const second = [addressOf(order, "thana"), addressOf(order, "district")]
+    .filter(Boolean)
+    .join(", ");
+  const third = [addressOf(order, "division"), addressOf(order, "postcode")]
+    .filter(Boolean)
+    .join(" - ");
+
+  return [first, second, third].filter(Boolean);
 }
 
 function printOrder(order: AdminOrderDetail, mode: "invoice" | "label") {
-  const win = window.open("", "_blank", "width=900,height=1000");
+  const win = window.open("", "_blank", "width=980,height=1100");
 
   if (!win) {
     window.alert("Please allow pop-ups to print this order.");
     return;
   }
 
-  const address = [
-    addressOf(order, "address_line"),
-    addressOf(order, "thana"),
-    addressOf(order, "district"),
-    addressOf(order, "division"),
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const logoUrl = PRINT_LOGO_DATA_URL;
+  const address = addressLines(order);
+  const addressHtml = address.length
+    ? address.map((line) => escapeHtml(line)).join("<br>")
+    : "Address not provided";
+  const customerName =
+    order.customer_name || addressOf(order, "recipient") || "Customer";
+  const customerPhone =
+    order.customer_phone || addressOf(order, "phone") || "";
+  const customerEmail = order.customer_email || "";
+  const status = humanStatus(order.status);
+  const placedAt = formatDateTime(order.placed_at);
+  const placedDate = formatDate(order.placed_at);
+  const itemCount =
+    order.items_count ??
+    order.items.reduce((total, item) => total + item.quantity, 0);
+  const provider = (order.payment_provider || "cod").toLowerCase();
+  const paid = order.payment_status?.toLowerCase() === "paid";
+  const isCod = provider === "cod" && !paid;
+  const paymentLabel = isCod
+    ? "Cash on delivery"
+    : paid
+      ? "Prepaid"
+      : provider.toUpperCase();
+  const paymentState = humanStatus(
+    order.payment_status || (isCod ? "pending" : "paid"),
+  );
+  const codBox = isCod
+    ? `<div class="cod">
+        <div>
+          <div class="cod-label">Cash on delivery</div>
+          <div class="cod-sub">Collect from customer</div>
+        </div>
+        <div class="cod-amount">${moneyWhole(order.total)}</div>
+      </div>`
+    : `<div class="cod prepaid">
+        <div>
+          <div class="cod-label">Prepaid order</div>
+          <div class="cod-sub">Do not collect cash</div>
+        </div>
+        <div class="cod-amount">PAID</div>
+      </div>`;
 
-  const items = order.items
-    .map(
-      (item) => `<tr>
-        <td>${escapeHtml(item.product_name)}<br><small>${escapeHtml(item.variant_name)} · ${escapeHtml(item.sku)}</small></td>
-        <td style="text-align:center">${item.quantity}</td>
-        <td style="text-align:right">${moneyText(item.unit_price)}</td>
-        <td style="text-align:right">${moneyText(item.line_total)}</td>
-      </tr>`,
-    )
-    .join("");
+  const items = order.items.length
+    ? order.items
+        .map(
+          (item, index) => `<tr>
+            <td class="center">${index + 1}</td>
+            <td>
+              <div class="item-name">${escapeHtml(item.product_name)}</div>
+              <div class="item-meta">${escapeHtml(
+                [item.variant_name, item.sku].filter(Boolean).join(" · "),
+              )}</div>
+            </td>
+            <td class="center">${item.quantity}</td>
+            <td class="num">${moneyText(item.unit_price)}</td>
+            <td class="num">${moneyText(item.line_total)}</td>
+          </tr>`,
+        )
+        .join("")
+    : `<tr><td colspan="5" class="center">No items found for this order.</td></tr>`;
 
-  const invoice = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${escapeHtml(order.order_number)}</title>
+  const invoice = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Invoice ${escapeHtml(order.order_number)}</title>
   <style>
     @page{size:A4;margin:12mm}
-    body{font-family:Arial,sans-serif;color:#55182a;margin:0;padding:24px}
-    h1{font-size:28px;margin:0} h2{font-size:16px;margin:24px 0 8px}
-    .brand{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b76e79}
-    .meta{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
-    .box{border:1px solid #ddd;border-radius:10px;padding:12px}
-    table{width:100%;border-collapse:collapse;margin-top:12px}
-    th{border-bottom:1px solid #999;text-align:left;font-size:11px;padding:8px}
-    td{border-bottom:1px solid #eee;padding:8px;font-size:12px;vertical-align:top}
-    .totals{margin-left:auto;margin-top:16px;width:280px}
-    .totals div{display:flex;justify-content:space-between;padding:5px 0}
-    .total{border-top:2px solid #55182a;font-weight:bold;font-size:16px;margin-top:6px;padding-top:8px}
-    .note{margin-top:18px;font-size:11px;color:#666}
+    :root{--ink:#3d1b27;--deep:#55182a;--rose:#b76e79;--blush:#fbeef2;--line:#ecd7de;--muted:#7a626c;--gold:#c9a227}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:#f4e8ec;font-size:10pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .toolbar{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:10}
+    .toolbar button{border:0;border-radius:999px;padding:9px 14px;font:600 11px "Segoe UI",Arial,sans-serif;background:var(--deep);color:#fff;cursor:pointer}
+    .toolbar button+button{background:#fff;color:var(--deep);border:1px solid var(--line)}
+    .page{width:210mm;min-height:297mm;margin:12mm auto;padding:14mm 15mm 12mm;background:#fff;display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(85,24,42,.14)}
+    .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12mm}
+    .brand{display:flex;align-items:center;gap:4mm}
+    .brand img{width:17mm;height:17mm;object-fit:contain}
+    .brand-name{font-family:Georgia,"Times New Roman",serif;font-size:19pt;font-weight:700;color:var(--deep);line-height:1}
+    .brand-tag{margin-top:1.2mm;font-size:6.4pt;letter-spacing:.18em;text-transform:uppercase;color:var(--rose)}
+    .doc{text-align:right;min-width:45mm}
+    .doc h1{margin:0;font-family:Georgia,serif;font-size:23pt;letter-spacing:.02em;color:var(--deep);line-height:1}
+    .doc .no{margin-top:1.5mm;font-size:11pt;font-weight:700}
+    .doc .date{margin-top:.8mm;font-size:8pt;color:var(--muted)}
+    .rule{height:1.1mm;margin:5mm 0 6mm;border-radius:999px;background:linear-gradient(90deg,var(--deep),var(--rose),var(--gold))}
+    .grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:3.5mm}
+    .card{border:1px solid var(--line);border-radius:2.5mm;padding:3.8mm;background:#fff}
+    .card h2{margin:0 0 1.8mm;font-size:6.6pt;letter-spacing:.14em;text-transform:uppercase;color:var(--rose)}
+    .card p{margin:0;font-size:8.8pt;line-height:1.45}
+    .card p+p{margin-top:.8mm}
+    .card .strong{font-weight:700;color:var(--deep)}
+    .card .muted{color:var(--muted);font-size:8pt}
+    table{width:100%;border-collapse:collapse;margin-top:6mm}
+    thead th{padding:2.3mm 2mm;border-bottom:1px solid #e2c6d0;background:var(--blush);color:var(--deep);font-size:6.8pt;letter-spacing:.1em;text-transform:uppercase;text-align:left}
+    tbody td{padding:2.5mm 2mm;border-bottom:1px solid #f2e4e8;font-size:8.8pt;vertical-align:top}
+    tbody tr{page-break-inside:avoid}
+    .item-name{font-weight:600;color:var(--deep)}
+    .item-meta{margin-top:.5mm;font-size:7.3pt;color:var(--muted)}
+    .num{text-align:right;white-space:nowrap}
+    .center{text-align:center}
+    .totals{width:78mm;margin:5mm 0 0 auto}
+    .totals .row{display:flex;justify-content:space-between;gap:4mm;padding:1.2mm 0;font-size:8.8pt}
+    .totals .row span:last-child{font-weight:600}
+    .totals .total{margin-top:1.5mm;padding:2.8mm 3mm;border-radius:2mm;background:var(--deep);color:#fff;font-size:11.5pt;font-weight:700;display:flex;justify-content:space-between}
+    .notes{display:grid;grid-template-columns:1.2fr 1fr;gap:3.5mm;margin-top:5mm}
+    .note-box{border:1px solid var(--line);border-radius:2.5mm;padding:3.2mm;background:#fdf7f9;font-size:8pt;color:var(--muted);line-height:1.45}
+    .note-box strong{color:var(--deep)}
+    .badge{display:inline-block;margin-top:1.5mm;padding:.8mm 2.4mm;border-radius:999px;background:var(--blush);color:var(--deep);font-size:6.6pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .signature{width:58mm;margin:12mm 0 0 auto;text-align:center;font-size:7pt;color:var(--muted)}
+    .signature span{display:block;height:12mm;border-bottom:1px solid var(--line);margin-bottom:1.5mm}
+    .footer{margin-top:auto;padding-top:5mm;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:4mm;font-size:7pt;color:var(--muted)}
+    .footer strong{color:var(--deep)}
+    @media print{body{background:#fff}.toolbar{display:none}.page{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none}}
   </style></head><body>
-  <div class="brand">Pink Aura Wellness · Wellness, Beauty & Care</div>
-  <h1>Order invoice</h1>
-  <p>${escapeHtml(order.order_number)} · ${new Date(order.placed_at).toLocaleString("en-GB")}</p>
-  <div class="meta">
-    <div class="box"><strong>Customer</strong><br>${escapeHtml(order.customer_name || addressOf(order, "recipient"))}<br>${escapeHtml(order.customer_phone || addressOf(order, "phone"))}<br>${escapeHtml(order.customer_email || "")}</div>
-    <div class="box"><strong>Delivery address</strong><br>${escapeHtml(address)}${addressOf(order, "postcode") ? ` - ${escapeHtml(addressOf(order, "postcode"))}` : ""}</div>
+  <div class="toolbar"><button type="button" onclick="window.print()">Print invoice</button><button type="button" onclick="window.close()">Close</button></div>
+  <div class="page">
+    <div class="top">
+      <div class="brand">
+        <img src="${logoUrl}" alt="">
+        <div>
+          <div class="brand-name">${BRAND.name}</div>
+          <div class="brand-tag">${BRAND.tagline}</div>
+        </div>
+      </div>
+      <div class="doc">
+        <h1>INVOICE</h1>
+        <div class="no">${escapeHtml(order.order_number)}</div>
+        <div class="date">${escapeHtml(placedAt)}</div>
+        <div class="badge">${escapeHtml(status)}</div>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <div class="grid">
+      <div class="card">
+        <h2>Billed to</h2>
+        <p class="strong">${escapeHtml(customerName)}</p>
+        <p>${escapeHtml(customerPhone)}</p>
+        <p class="muted">${escapeHtml(customerEmail)}</p>
+      </div>
+      <div class="card">
+        <h2>Deliver to</h2>
+        <p class="strong">${escapeHtml(addressOf(order, "recipient") || customerName)}</p>
+        <p>${addressHtml}</p>
+        <p class="muted">${escapeHtml(customerPhone)}</p>
+      </div>
+      <div class="card">
+        <h2>Order details</h2>
+        <p><strong>Order:</strong> ${escapeHtml(order.order_number)}</p>
+        <p><strong>Date:</strong> ${escapeHtml(placedDate)}</p>
+        <p><strong>Payment:</strong> ${escapeHtml(paymentLabel)}</p>
+        <p><strong>Status:</strong> ${escapeHtml(paymentState)}</p>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th class="center" style="width:6%">#</th><th style="width:46%">Item</th><th class="center" style="width:8%">Qty</th><th class="num" style="width:20%">Rate</th><th class="num" style="width:20%">Amount</th></tr></thead>
+      <tbody>${items}</tbody>
+    </table>
+    <div class="totals">
+      <div class="row"><span>Subtotal</span><span>${moneyText(order.subtotal)}</span></div>
+      <div class="row"><span>Delivery</span><span>${moneyText(order.shipping_fee)}</span></div>
+      ${order.discount ? `<div class="row"><span>Discount</span><span>-${moneyText(order.discount)}</span></div>` : ""}
+      <div class="total"><span>Total</span><span>${moneyText(order.total)}</span></div>
+    </div>
+    <div class="notes">
+      <div class="note-box">
+        <strong>Payment & delivery</strong><br>
+        ${escapeHtml(paymentLabel)} · ${escapeHtml(paymentState)}<br>
+        ${isCod ? "Please keep exact change ready at delivery." : "Payment received. Thank you."}<br>
+        ${itemCount} item${itemCount === 1 ? "" : "s"} in this order.
+      </div>
+      <div class="note-box">
+        <strong>Order note</strong><br>
+        ${order.customer_note ? escapeHtml(order.customer_note) : "No customer note."}
+      </div>
+    </div>
+    <div class="signature"><span></span>Authorised signatory</div>
+    <div class="footer">
+      <div><strong>${BRAND.name}</strong><br>${BRAND.address}<br>${BRAND.phone} · ${BRAND.email}</div>
+      <div style="text-align:right">${BRAND.website}<br>Returns accepted within 7 days.<br>Thank you for shopping with us.</div>
+    </div>
   </div>
-  <h2>Items</h2>
-  <table><thead><tr><th>Product</th><th style="text-align:center">Qty</th><th style="text-align:right">Unit</th><th style="text-align:right">Line</th></tr></thead><tbody>${items}</tbody></table>
-  <div class="totals">
-    <div><span>Subtotal</span><span>${moneyText(order.subtotal)}</span></div>
-    <div><span>Delivery</span><span>${moneyText(order.shipping_fee)}</span></div>
-    ${order.discount ? `<div><span>Discount</span><span>-${moneyText(order.discount)}</span></div>` : ""}
-    <div class="total"><span>Total</span><span>${moneyText(order.total)}</span></div>
-  </div>
-  <p class="note">Payment: ${escapeHtml(order.payment_provider || "COD")} · Status: ${escapeHtml(order.status)}. ${order.customer_note ? `Note: ${escapeHtml(order.customer_note)}` : ""}</p>
   </body></html>`;
 
-  const label = `<!doctype html><html><head><meta charset="utf-8"><title>Label ${escapeHtml(order.order_number)}</title>
+  const label = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Label ${escapeHtml(order.order_number)}</title>
   <style>
-    @page{size:100mm 150mm;margin:6mm}
-    body{font-family:Arial,sans-serif;color:#111;margin:0;padding:8px}
-    .brand{font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
-    h1{font-size:26px;margin:6px 0 2px}
-    .cod{font-size:28px;font-weight:bold;border:2px solid #111;padding:8px;text-align:center;margin:10px 0}
-    .box{border:1px solid #111;border-radius:6px;padding:8px;margin:6px 0;font-size:12px;line-height:1.45}
-    .small{font-size:10px;color:#555}
+    @page{size:100mm 150mm;margin:0}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{font-family:"Segoe UI",Arial,sans-serif;background:#e9e2e4;color:#23171b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .toolbar{position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:10}
+    .toolbar button{border:0;border-radius:999px;padding:8px 12px;font:600 10px "Segoe UI",Arial,sans-serif;background:#55182a;color:#fff;cursor:pointer}
+    .toolbar button+button{background:#fff;color:#55182a;border:1px solid #ead4dc}
+    .label{width:100mm;height:150mm;margin:8mm auto;padding:5.5mm;background:#fff;box-shadow:0 12px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2.2mm;overflow:hidden}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:3mm;padding-bottom:2.5mm;border-bottom:.35mm solid #ead4dc}
+    .brand{display:flex;align-items:center;gap:2.5mm}
+    .brand img{width:12mm;height:12mm;object-fit:contain}
+    .brand-name{font-family:Georgia,serif;font-size:12pt;font-weight:700;color:#55182a;line-height:1}
+    .brand-tag{margin-top:.8mm;font-size:5.2pt;letter-spacing:.16em;text-transform:uppercase;color:#b76e79}
+    .ship-badge{border:.3mm solid #55182a;border-radius:1.2mm;padding:1mm 2mm;font-size:5.8pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#55182a;white-space:nowrap}
+    .order{display:flex;align-items:flex-end;justify-content:space-between;gap:3mm}
+    .order h1{margin:0;font-size:16pt;line-height:1;color:#55182a;letter-spacing:.01em}
+    .order .date{font-size:6.6pt;color:#777;text-align:right}
+    .cod{display:flex;align-items:center;justify-content:space-between;gap:3mm;padding:2.4mm 3mm;border:.45mm solid #55182a;border-radius:1.8mm;background:#fdf3f6}
+    .cod .cod-label{font-size:6pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#b76e79}
+    .cod .cod-sub{margin-top:.5mm;font-size:5.6pt;color:#777}
+    .cod .cod-amount{font-size:17pt;font-weight:800;line-height:1;color:#55182a;white-space:nowrap}
+    .cod.prepaid{background:#f3f8f4;border-color:#5b7a62}
+    .cod.prepaid .cod-amount{font-size:13pt;color:#3f6b4a}
+    .to{flex:0 0 auto;border:.35mm solid #dfc3cc;border-radius:1.8mm;padding:2.8mm;overflow:hidden}
+    .to h2{margin:0 0 1.2mm;font-size:6pt;letter-spacing:.14em;text-transform:uppercase;color:#b76e79}
+    .to .name{margin:0;font-size:11pt;font-weight:700;color:#55182a;line-height:1.2}
+    .to p{margin:.8mm 0 0;font-size:8.3pt;line-height:1.35;word-break:break-word}
+    .to .phone{font-size:9.2pt;font-weight:700}
+    .to .note{margin-top:2mm;padding-top:1.5mm;border-top:.3mm dashed #ead4dc;font-size:6.8pt;color:#6b5a61;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .to .note strong{color:#b76e79}
+    .packing{flex:1;min-height:0;border:.3mm solid #ead4dc;border-radius:1.8mm;padding:2.2mm;overflow:hidden}
+    .packing h2{margin:0 0 .6mm;font-size:5.8pt;letter-spacing:.14em;text-transform:uppercase;color:#b76e79}
+    .packing ul{list-style:none;margin:0;padding:0;display:grid;gap:.5mm}
+    .packing li{display:flex;justify-content:space-between;gap:2mm;font-size:6.6pt;line-height:1.2;color:#3d2a31}
+    .packing li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .packing li strong{white-space:nowrap;color:#55182a}
+    .packing p{margin:.6mm 0 0;font-size:5.6pt;color:#777}
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+    .meta .box{border:.3mm solid #ead4dc;border-radius:1.4mm;padding:1.8mm 2mm;font-size:7pt;color:#4d3a42}
+    .meta .box strong{display:block;margin-bottom:.6mm;font-size:5.4pt;letter-spacing:.1em;text-transform:uppercase;color:#b76e79}
+    .footer{margin-top:auto;padding-top:2mm;border-top:.3mm solid #ead4dc;display:flex;justify-content:space-between;gap:3mm;font-size:5.6pt;color:#777;line-height:1.35}
+    .footer strong{color:#55182a}
+    @media print{body{background:#fff}.toolbar{display:none}.label{margin:0;box-shadow:none}}
   </style></head><body>
-  <div class="brand">Pink Aura Wellness · COD shipping label</div>
-  <h1>${escapeHtml(order.order_number)}</h1>
-  <div class="cod">COD ${moneyText(order.total)}</div>
-  <div class="box"><strong>Deliver to</strong><br>${escapeHtml(addressOf(order, "recipient") || order.customer_name || "")}<br>${escapeHtml(addressOf(order, "phone") || order.customer_phone || "")}<br>${escapeHtml(address)}</div>
-  <div class="box"><strong>Items:</strong> ${order.items_count ?? order.items.reduce((sum, item) => sum + item.quantity, 0)} · <strong>Status:</strong> ${escapeHtml(order.status)}<br><span class="small">${new Date(order.placed_at).toLocaleDateString("en-GB")}</span></div>
+  <div class="toolbar"><button type="button" onclick="window.print()">Print label</button><button type="button" onclick="window.close()">Close</button></div>
+  <div class="label">
+    <div class="header">
+      <div class="brand">
+        <img src="${logoUrl}" alt="">
+        <div>
+          <div class="brand-name">${BRAND.name}</div>
+          <div class="brand-tag">${BRAND.tagline}</div>
+        </div>
+      </div>
+      <div class="ship-badge">Ship to</div>
+    </div>
+    <div class="order">
+      <h1>${escapeHtml(order.order_number)}</h1>
+      <div class="date">${escapeHtml(placedDate)}<br>${escapeHtml(status)}</div>
+    </div>
+    ${codBox}
+    <div class="to">
+      <h2>Deliver to</h2>
+      <p class="name">${escapeHtml(addressOf(order, "recipient") || customerName)}</p>
+      <p class="phone">${escapeHtml(customerPhone)}</p>
+      <p>${addressHtml}</p>
+      ${order.customer_note ? `<p class="note"><strong>Note:</strong> ${escapeHtml(order.customer_note)}</p>` : ""}
+    </div>
+    <div class="packing">
+      <h2>Packing list</h2>
+      <ul>
+        ${order.items
+          .slice(0, 4)
+          .map(
+            (item) => `<li><span>${escapeHtml(item.product_name)}</span><strong>×${item.quantity}</strong></li>`,
+          )
+          .join("")}
+      </ul>
+      ${order.items.length > 4 ? `<p>+${order.items.length - 4} more item(s)</p>` : ""}
+    </div>
+    <div class="meta">
+      <div class="box"><strong>Items</strong>${itemCount} item${itemCount === 1 ? "" : "s"}</div>
+      <div class="box"><strong>Payment</strong>${escapeHtml(paymentLabel)}<br>${escapeHtml(paymentState)}</div>
+      <div class="box"><strong>Order value</strong>${moneyWhole(order.total)}</div>
+      <div class="box"><strong>Status</strong>${escapeHtml(status)}</div>
+    </div>
+    <div class="footer">
+      <div><strong>${BRAND.name}</strong><br>${BRAND.address}<br>${BRAND.phone}</div>
+      <div style="text-align:right">${BRAND.website}<br>${BRAND.email}</div>
+    </div>
+  </div>
   </body></html>`;
 
   win.document.open();
   win.document.write(mode === "invoice" ? invoice : label);
   win.document.close();
-  win.onload = () => {
-    win.focus();
-    win.print();
+
+  const printWhenReady = () => {
+    if (win.closed) {
+      return;
+    }
+
+    const images = Array.from(win.document.images);
+    const pending = images.filter((image) => !image.complete);
+    const trigger = () => {
+      if (!win.closed) {
+        win.focus();
+        win.print();
+      }
+    };
+
+    if (pending.length === 0) {
+      window.setTimeout(trigger, 120);
+      return;
+    }
+
+    let remaining = pending.length;
+    const done = () => {
+      remaining -= 1;
+
+      if (remaining <= 0) {
+        window.setTimeout(trigger, 120);
+      }
+    };
+
+    for (const image of pending) {
+      image.addEventListener("load", done, { once: true });
+      image.addEventListener("error", done, { once: true });
+    }
+
+    // Never leave the print window hanging if an image cannot load.
+    window.setTimeout(trigger, 2000);
   };
+
+  window.setTimeout(printWhenReady, 80);
 }
 
 export function AdminOrders() {
