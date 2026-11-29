@@ -32,8 +32,8 @@ FROM ubuntu:24.04 AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+RUN apt-get -o Acquire::Retries=3 update \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
         ca-certificates \
         curl \
         libpq5 \
@@ -41,13 +41,11 @@ RUN apt-get update \
         libargon2-1 \
         libcurl4t64 \
         libjson-c5 \
-        passwd \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --create-home --shell /usr/sbin/nologin crosscart
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /src/build/crosscart-api /usr/local/bin/crosscart-api
 
-USER 10001
+USER 10001:10001
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

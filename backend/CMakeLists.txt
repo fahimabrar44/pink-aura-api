@@ -33,22 +33,43 @@ find_package(CURL REQUIRED)
 pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
 pkg_check_modules(ARGON2 REQUIRED IMPORTED_TARGET libargon2)
 
-include(FetchContent)
-
 # CivetWeb: embedded HTTP server. TLS is terminated by Nginx, so SSL support is off.
-set(CIVETWEB_ENABLE_CXX OFF CACHE BOOL "" FORCE)
-set(CIVETWEB_ENABLE_SSL OFF CACHE BOOL "" FORCE)
-set(CIVETWEB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(CIVETWEB_ENABLE_SERVER_EXECUTABLE OFF CACHE BOOL "" FORCE)
-set(CIVETWEB_ENABLE_WEBSOCKETS OFF CACHE BOOL "" FORCE)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/civetweb/src/civetweb.c")
+  # Vendored copy keeps Docker builds reproducible and avoids a network fetch.
+  add_library(
+    civetweb-c-library
+    STATIC
+    third_party/civetweb/src/civetweb.c
+  )
+  target_include_directories(
+    civetweb-c-library
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/civetweb/include"
+  )
+  target_compile_definitions(
+    civetweb-c-library
+    PUBLIC NO_SSL USE_IPV6 USE_STACK_SIZE=102400
+  )
+  target_link_libraries(civetweb-c-library PUBLIC Threads::Threads)
+  if(WIN32)
+    target_link_libraries(civetweb-c-library PUBLIC ws2_32)
+  endif()
+else()
+  include(FetchContent)
 
-FetchContent_Declare(
-  civetweb
-  GIT_REPOSITORY https://github.com/civetweb/civetweb.git
-  GIT_TAG v1.16
-  GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(civetweb)
+  set(CIVETWEB_ENABLE_CXX OFF CACHE BOOL "" FORCE)
+  set(CIVETWEB_ENABLE_SSL OFF CACHE BOOL "" FORCE)
+  set(CIVETWEB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+  set(CIVETWEB_ENABLE_SERVER_EXECUTABLE OFF CACHE BOOL "" FORCE)
+  set(CIVETWEB_ENABLE_WEBSOCKETS OFF CACHE BOOL "" FORCE)
+
+  FetchContent_Declare(
+    civetweb
+    GIT_REPOSITORY https://github.com/civetweb/civetweb.git
+    GIT_TAG v1.16
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(civetweb)
+endif()
 
 add_library(
   crosscart_core
