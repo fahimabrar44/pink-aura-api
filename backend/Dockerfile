@@ -1,3 +1,4 @@
+﻿# Pink Aura Wellness API — production container image
 # syntax=docker/dockerfile:1.7
 
 FROM ubuntu:24.04 AS build
@@ -61,3 +62,4 @@ USER 10001:10001
 EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/crosscart-api"]
+
