@@ -8,6 +8,8 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api";
 import { postAuthPath } from "@/lib/auth-redirect";
 import { login, useAuth } from "@/lib/auth-store";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,7 +79,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string } = {}) {
         >
           {t("identifier")}
         </label>
-        <input
+        <Input
           id="login-identifier"
           name="identifier"
           type="text"
@@ -111,7 +113,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string } = {}) {
           </Link>
         </div>
         <div className="relative">
-          <input
+          <Input
             id="login-password"
             name="password"
             type={showPassword ? "text" : "password"}
@@ -150,10 +152,10 @@ export function LoginForm({ redirectTo }: { redirectTo?: string } = {}) {
         ) : null}
       </div>
 
-      <button
+      <Button
         type="submit"
         disabled={submitting}
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-forest text-[13px] font-semibold text-cream transition-colors hover:bg-forest-deep disabled:cursor-wait disabled:opacity-70"
+        className="h-11 w-full rounded-full bg-forest text-[13px] font-semibold text-cream hover:bg-forest-deep"
       >
         {submitting ? (
           <Loader2 className="size-4 animate-spin" />
@@ -161,7 +163,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string } = {}) {
           <ArrowRight className="size-4" />
         )}
         {submitting ? t("signingIn") : t("signIn")}
-      </button>
+      </Button>
 
       <p className="text-center text-[11px] text-muted-foreground">
         {t("noAccount")}{" "}

@@ -2,19 +2,22 @@
 
 import {
   LayoutDashboard,
+  Loader2,
+  LogOut,
   MapPin,
   Package,
   ShieldCheck,
   UserRound,
-  LogOut,
-  Loader2,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import type { Locale } from "@/lib/catalog";
 import { logout, useAuth } from "@/lib/auth-store";
+import type { Locale } from "@/lib/catalog";
 import { formatDate } from "@/lib/format";
 import { container } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -81,63 +84,92 @@ export function AccountShell({ children }: { children: ReactNode }) {
           <span className="h-px w-5 bg-clay/60" />
           {t("eyebrow")}
         </p>
-        <h1 className="mt-2 font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.3rem]">
-          {t("welcome", { name: user.full_name.split(" ")[0] })}
-        </h1>
-        <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-          {user.email ?? user.phone}
-          {" · "}
-          {t("accountSince", {
-            date: formatDate(user.created_at, locale),
-          })}
-        </p>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.01em] text-forest-deep sm:text-[2.3rem]">
+              {t("welcome", { name: user.full_name.split(" ")[0] })}
+            </h1>
+            <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+              {user.email ?? user.phone} ·{" "}
+              {t("accountSince", {
+                date: formatDate(user.created_at, locale),
+              })}
+            </p>
+          </div>
+          <Badge
+            variant="outline"
+            className="border-forest/15 bg-card text-[9px] uppercase tracking-[0.08em] text-forest/70"
+          >
+            {user.role.replaceAll("_", " ")}
+          </Badge>
+        </div>
 
-        <div className="mt-7 grid gap-6 md:grid-cols-[224px_minmax(0,1fr)] md:items-start lg:gap-8">
-          <aside className="md:sticky md:top-28">
-            <div className="flex items-center gap-3 rounded-[1.4rem] border border-border/70 bg-card p-4 shadow-xs">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-forest font-display text-base font-semibold text-cream">
-                {initial}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[12.5px] font-semibold text-forest-deep">
-                  {user.full_name}
-                </p>
-                <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-                  {user.email ?? user.phone}
-                </p>
-              </div>
-            </div>
+        <div className="mt-7 grid gap-5 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start lg:gap-7">
+          <aside className="space-y-3 lg:sticky lg:top-28">
+            <Card className="border-border/70 py-0 shadow-xs">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-forest font-display text-base font-semibold text-cream">
+                    {initial}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] font-semibold text-forest-deep">
+                      {user.full_name}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                      {user.email ?? user.phone}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
             <nav
               aria-label={t("eyebrow")}
-              className="mt-3 grid grid-cols-2 gap-1 rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs md:grid-cols-1 md:gap-0.5"
+              className="grid grid-cols-2 gap-1 rounded-[1.2rem] border border-border/70 bg-card p-1.5 shadow-xs md:grid-cols-1 md:gap-0.5"
             >
-              {visibleNavItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={cn(
-                    "flex min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-[11.5px] font-semibold transition-colors md:justify-start md:text-left md:text-[12px]",
-                    isActive(item.href)
-                      ? "bg-forest text-cream"
-                      : "text-forest/65 hover:bg-forest/5 hover:text-forest",
-                  )}
-                >
-                  <item.icon className="size-3.5 shrink-0" strokeWidth={1.9} />
-                  <span className="truncate">{t(item.key)}</span>
-                </Link>
-              ))}
+              {visibleNavItems.map((item) => {
+                const active = isActive(item.href);
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={buttonVariants({
+                      variant: active ? "default" : "ghost",
+                      className: cn(
+                        "h-10 w-full justify-center gap-2 rounded-xl px-3 text-[11.5px] font-semibold md:justify-start md:text-[12px]",
+                        active
+                          ? "bg-forest text-cream shadow-sm hover:bg-forest-deep"
+                          : "text-forest/65 hover:bg-forest/5 hover:text-forest",
+                      ),
+                    })}
+                  >
+                    <item.icon className="size-3.5 shrink-0" strokeWidth={1.9} />
+                    <span className="truncate">{t(item.key)}</span>
+                  </Link>
+                );
+              })}
             </nav>
 
-            <button
+            <Button
               type="button"
-              onClick={handleLogout}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-[1.2rem] border border-border/70 bg-card px-3 py-2.5 text-[11px] font-semibold text-muted-foreground shadow-xs transition-colors hover:border-clay/30 hover:text-clay"
+              variant="ghost"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+              className="h-10 w-full justify-center gap-2 rounded-[1.2rem] border border-border/70 bg-card text-[11px] font-semibold text-muted-foreground shadow-xs hover:border-clay/30 hover:text-clay"
             >
               <LogOut className="size-3.5" />
               {t("logout")}
-            </button>
+            </Button>
+
+            <Link
+              href="/contact"
+              className="hidden items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[10px] font-semibold text-forest/60 transition-colors hover:text-forest lg:flex"
+            >
+              Need help? Contact support
+            </Link>
           </aside>
 
           <div className="min-w-0">{children}</div>

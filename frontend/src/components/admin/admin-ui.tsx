@@ -9,6 +9,18 @@ import {
   type ReactNode,
 } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ApiError } from "@/lib/api";
 import { authorizedRequest } from "@/lib/auth-store";
 import type { Locale } from "@/lib/catalog";
@@ -61,12 +73,12 @@ export function useAdminData<T>(path: string) {
 
 export function AdminLoading({ label = "Loading..." }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center rounded-2xl border border-border/60 bg-card px-4 py-12">
-      <span className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground">
+    <Card className="border-border/70 py-0 shadow-xs">
+      <CardContent className="flex items-center justify-center gap-2 p-10 text-[12px] font-medium text-muted-foreground">
         <Loader2 className="size-4 animate-spin text-forest" />
         {label}
-      </span>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -78,21 +90,23 @@ export function AdminError({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-clay/20 bg-clay/5 px-4 py-3 text-[11.5px] font-medium text-clay">
-      <span className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0" />
-        {message}
-      </span>
-      {onRetry ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="rounded-full bg-clay/10 px-3 py-1.5 text-[10.5px] font-semibold transition-colors hover:bg-clay/15"
-        >
-          Retry
-        </button>
-      ) : null}
-    </div>
+    <Alert variant="destructive">
+      <AlertCircle className="mt-0.5 size-4 shrink-0" />
+      <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+        <AlertDescription>{message}</AlertDescription>
+        {onRetry ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            className="h-7 rounded-full px-3 text-[10.5px] text-clay hover:bg-clay/10"
+          >
+            Retry
+          </Button>
+        ) : null}
+      </div>
+    </Alert>
   );
 }
 
@@ -127,31 +141,28 @@ export function AdminPanelCard({
   className?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "rounded-[1.6rem] border border-border/70 bg-card p-4 shadow-xs sm:p-5",
-        className,
-      )}
-    >
-      {title || action ? (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            {title ? (
-              <h2 className="font-display text-xl font-semibold text-forest-deep">
-                {title}
-              </h2>
-            ) : null}
-            {description ? (
-              <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                {description}
-              </p>
-            ) : null}
+    <Card className={cn("gap-0 border-border/70 py-0 shadow-xs", className)}>
+      <CardContent className="p-4 sm:p-5">
+        {title || action ? (
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              {title ? (
+                <h2 className="font-display text-xl font-semibold text-forest-deep">
+                  {title}
+                </h2>
+              ) : null}
+              {description ? (
+                <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                  {description}
+                </p>
+              ) : null}
+            </div>
+            {action}
           </div>
-          {action}
-        </div>
-      ) : null}
-      <div className={title || action ? "mt-4" : ""}>{children}</div>
-    </section>
+        ) : null}
+        <div className={title || action ? "mt-4" : ""}>{children}</div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -174,29 +185,31 @@ export function AdminStat({
   } as const;
 
   return (
-    <div className="rounded-[1.4rem] border border-border/70 bg-card p-4 shadow-xs">
-      <span
-        className={cn(
-          "inline-flex size-2 rounded-full",
-          tone === "forest"
-            ? "bg-forest"
-            : tone === "clay"
-              ? "bg-clay"
-              : tone === "gold"
-                ? "bg-gold"
-                : "bg-sky-500",
-        )}
-      />
-      <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </p>
-      <p className={cn("mt-1 font-display text-2xl font-semibold", tones[tone])}>
-        {value}
-      </p>
-      {hint ? (
-        <p className="mt-0.5 text-[10.5px] text-muted-foreground">{hint}</p>
-      ) : null}
-    </div>
+    <Card className="border-border/70 py-0 shadow-xs">
+      <CardContent className="p-4">
+        <span
+          className={cn(
+            "inline-flex size-2 rounded-full",
+            tone === "forest"
+              ? "bg-forest"
+              : tone === "clay"
+                ? "bg-clay"
+                : tone === "gold"
+                  ? "bg-gold"
+                  : "bg-sky-500",
+          )}
+        />
+        <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+          {label}
+        </p>
+        <p className={cn("mt-1 font-display text-2xl font-semibold", tones[tone])}>
+          {value}
+        </p>
+        {hint ? (
+          <p className="mt-0.5 text-[10.5px] text-muted-foreground">{hint}</p>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -209,22 +222,17 @@ export function AdminTable({
 }) {
   return (
     <div>
-      <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-border/60 [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-[680px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-border/60 bg-sand/40">
+      <div className="overflow-hidden rounded-xl border border-border/60">
+        <Table className="min-w-[680px]">
+          <TableHeader>
+            <TableRow className="border-border/60 bg-sand/40 hover:bg-sand/40">
               {headings.map((heading) => (
-                <th
-                  key={heading}
-                  className="whitespace-nowrap px-3 py-2.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-muted-foreground"
-                >
-                  {heading}
-                </th>
+                <TableHead key={heading}>{heading}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/50">{children}</tbody>
-        </table>
+            </TableRow>
+          </TableHeader>
+          <TableBody>{children}</TableBody>
+        </Table>
       </div>
       <p className="mt-1.5 text-[9px] font-medium text-muted-foreground sm:hidden">
         Swipe sideways to see every column.
@@ -235,14 +243,15 @@ export function AdminTable({
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span
+    <Badge
+      variant="outline"
       className={cn(
-        "inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]",
+        "h-5 border-transparent px-2 text-[9px] font-bold uppercase tracking-[0.08em]",
         orderStatusTone(status),
       )}
     >
       {status.replaceAll("_", " ")}
-    </span>
+    </Badge>
   );
 }
 
@@ -275,18 +284,19 @@ export function AdminSearch({
       }}
       className="flex w-full items-center gap-2 sm:w-auto"
     >
-      <input
+      <Input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full min-w-0 rounded-full border border-border/80 bg-background px-3.5 text-[11.5px] outline-none transition focus-visible:border-forest/40 focus-visible:ring-3 focus-visible:ring-forest/10 sm:w-56"
+        className="h-9 w-full min-w-0 rounded-full bg-background px-3.5 text-[11.5px] sm:w-56"
       />
-      <button
+      <Button
         type="submit"
-        className="h-9 shrink-0 rounded-full bg-forest px-4 text-[10.5px] font-semibold text-cream transition-colors hover:bg-forest-deep"
+        size="sm"
+        className="h-9 shrink-0 rounded-full px-4 text-[10.5px]"
       >
         Search
-      </button>
+      </Button>
     </form>
   );
 }
