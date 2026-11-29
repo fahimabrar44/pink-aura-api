@@ -239,6 +239,18 @@ NEXT_PUBLIC_SITE_URL=https://your-frontend-domain
 - **Docker / Northflank:** pass `API_INTERNAL_URL` as a build argument; the image default already points at the live API.
 - **Local development:** `frontend/.env.local` uses the same values with `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
 
+Vercel setup:
+
+```text
+1. Import https://github.com/fahimabrar44/pink-aura-api
+2. Root Directory: frontend
+3. Framework Preset: Next.js
+4. Environment Variables: NEXT_PUBLIC_API_BASE_URL, API_INTERNAL_URL, NEXT_PUBLIC_SITE_URL
+5. Deploy
+```
+
+After the first deploy, set `NEXT_PUBLIC_SITE_URL` to the generated `https://...vercel.app` URL and redeploy so canonical links and metadata are correct.
+
 With `API_INTERNAL_URL` set, Next.js rewrites `/api/v1/*` to the live API. The browser only talks to the frontend origin, so CORS and third-party cookie restrictions do not affect login, cart or checkout.
 
 
